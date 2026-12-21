@@ -800,6 +800,8 @@ async function exportPdf() {
     const noPrints = Array.from(area.querySelectorAll('.no-print'));
     const tableWrap = area.querySelector('.table-wrap');
     const dataTable = area.querySelector('.data-table');
+    const origTbody = dataTable ? dataTable.querySelector('tbody') : null;
+    const origThead = dataTable ? dataTable.querySelector('thead') : null;
 
     const prevWidth = area.style.width;
     const prevPadding = area.style.padding;
@@ -817,18 +819,98 @@ async function exportPdf() {
     area.style.border = '0';
     area.style.boxShadow = 'none';
 
+    // Hitung paginasi agar thead terulang di setiap halaman baru PDF
+    let pdfSource = area;
+    let tempHost = null;
+
+    if (dataTable && origTbody && origThead) {
+      const pageMaxH = 980; // tinggi aman area konten A4 pada lebar 700px
+      const headerEl = area.querySelector('.report-header');
+      const statsEl = area.querySelector('.report-stats');
+      const titleEl = area.querySelector('.report-table-title');
+      const sigEl = area.querySelector('.report-signature');
+
+      const topH = (headerEl?.offsetHeight || 0) + (statsEl?.offsetHeight || 0) + (titleEl?.offsetHeight || 0) + 42;
+      const theadH = origThead.offsetHeight || 40;
+      const sigH = (sigEl?.offsetHeight || 0) + 32;
+      const allRows = Array.from(origTbody.querySelectorAll('tr'));
+
+      const pages = [];
+      let currentRows = [];
+      let usedH = topH + theadH;
+
+      allRows.forEach(tr => {
+        const rowH = tr.offsetHeight || 90;
+        if (currentRows.length > 0 && usedH + rowH > pageMaxH) {
+          pages.push(currentRows);
+          currentRows = [tr];
+          usedH = theadH + rowH + 16;
+        } else {
+          currentRows.push(tr);
+          usedH += rowH;
+        }
+      });
+      if (currentRows.length) pages.push(currentRows);
+
+      if (pages.length > 1) {
+        tempHost = document.createElement('div');
+        tempHost.style.width = '700px';
+        tempHost.style.padding = '10px';
+        tempHost.style.background = '#ffffff';
+        tempHost.style.position = 'fixed';
+        tempHost.style.left = '-99999px';
+        tempHost.style.top = '0';
+
+        pages.forEach((rows, pIdx) => {
+          if (pIdx > 0) {
+            const brk = document.createElement('div');
+            brk.className = 'html2pdf__page-break';
+            tempHost.appendChild(brk);
+          } else {
+            if (headerEl) tempHost.appendChild(headerEl.cloneNode(true));
+            if (statsEl) tempHost.appendChild(statsEl.cloneNode(true));
+            if (titleEl) tempHost.appendChild(titleEl.cloneNode(true));
+          }
+
+          const tbl = document.createElement('table');
+          tbl.className = 'data-table';
+          tbl.style.minWidth = '0';
+          tbl.style.width = '100%';
+          tbl.appendChild(origThead.cloneNode(true));
+
+          const tb = document.createElement('tbody');
+          rows.forEach(r => tb.appendChild(r.cloneNode(true)));
+          tbl.appendChild(tb);
+          tempHost.appendChild(tbl);
+        });
+
+        if (sigEl) {
+          if (usedH + sigH > pageMaxH) {
+            const brk = document.createElement('div');
+            brk.className = 'html2pdf__page-break';
+            tempHost.appendChild(brk);
+          }
+          tempHost.appendChild(sigEl.cloneNode(true));
+        }
+
+        document.body.appendChild(tempHost);
+        pdfSource = tempHost;
+      }
+    }
+
     const opt = {
       margin: [8, 8, 8, 8],
       filename: `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`,
       image: { type: 'jpeg', quality: 0.95 },
       html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.report-signature', '.report-stats'] }
+      pagebreak: { mode: ['css', 'legacy'] }
     };
 
     try {
-      await html2pdf().set(opt).from(area).save();
+      await html2pdf().set(opt).from(pdfSource).save();
     } finally {
+      if (tempHost && tempHost.parentNode) tempHost.parentNode.removeChild(tempHost);
       noPrints.forEach(el => { el.style.display = ''; });
       if (tableWrap) tableWrap.style.overflow = prevWrapOverflow;
       if (dataTable) dataTable.style.minWidth = prevTableMinWidth;
