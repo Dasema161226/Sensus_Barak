@@ -1376,12 +1376,12 @@ button {
 
 @page {
   size: auto;
-  margin: 12mm;
+  margin: 0mm;
 }
 
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-  body { background: #fff; }
+  body { background: #fff; padding: 12mm; }
   .sidebar, .topbar, .mobile-nav, .no-print { display: none !important; }
   .main-content { padding: 0; max-width: none; }
   .card { border: 0; box-shadow: none; padding: 0; }
