@@ -255,6 +255,9 @@ function saveCensus(payload) {
     });
 
     const allPhotoUrls = keptUrls.concat(uploadedUrls).slice(0, 5);
+    if (allPhotoUrls.length === 0) {
+      throw new Error('Dokumentasi foto wajib diisi minimal 1 foto.');
+    }
     const checklist = payload.checklist || {};
     const checklistValues = [
       !!checklist.socket,

@@ -471,6 +471,8 @@ function resetForm() {
 
 function goStep(step) {
   const no = document.getElementById('houseNo').value.trim().toUpperCase();
+  const totalPhotos = state.existingPhotos.length + state.newPhotos.length;
+
   if (step > 1 && !no) {
     showToast('Nomor Rumah / Pintu wajib diisi terlebih dahulu.');
     document.getElementById('houseNo').focus();
@@ -479,6 +481,9 @@ function goStep(step) {
     showToast(`Nomor rumah ${no} sudah pernah diinput (tidak boleh ganda).`);
     document.getElementById('houseNo').focus();
     step = 1;
+  } else if (step > 3 && totalPhotos === 0) {
+    showToast('Dokumentasi foto wajib diisi minimal 1 foto.');
+    step = 3;
   }
 
   state.currentStep = step;
@@ -652,6 +657,11 @@ async function submitCensus() {
     validateHouseNoDuplicate();
     showToast(`Nomor rumah ${payload.houseNo} sudah pernah diinput (tidak boleh ganda).`);
     goStep(1);
+    return;
+  }
+  if (state.existingPhotos.length + state.newPhotos.length === 0) {
+    showToast('Dokumentasi foto wajib diisi minimal 1 foto.');
+    goStep(3);
     return;
   }
 
