@@ -782,7 +782,7 @@ async function exportPdf() {
     return;
   }
 
-  if (typeof html2pdf === 'undefined') {
+  if (typeof html2canvas === 'undefined' || !window.jspdf?.jsPDF) {
     window.print();
     return;
   }
@@ -793,22 +793,24 @@ async function exportPdf() {
     btn.textContent = 'Menyiapkan PDF...';
   }
 
+  const area = document.getElementById('exportReportArea');
+  const noPrints = Array.from(area.querySelectorAll('.no-print'));
+  const tableWrap = area.querySelector('.table-wrap');
+  const dataTable = area.querySelector('.data-table');
+  const origTbody = dataTable ? dataTable.querySelector('tbody') : null;
+  const origThead = dataTable ? dataTable.querySelector('thead') : null;
+
+  const prevWidth = area.style.width;
+  const prevPadding = area.style.padding;
+  const prevBorder = area.style.border;
+  const prevShadow = area.style.boxShadow;
+  const prevWrapOverflow = tableWrap ? tableWrap.style.overflow : '';
+  const prevTableMinWidth = dataTable ? dataTable.style.minWidth : '';
+
+  let tempHost = null;
+
   try {
     await preloadPhotosForPdf();
-
-    const area = document.getElementById('exportReportArea');
-    const noPrints = Array.from(area.querySelectorAll('.no-print'));
-    const tableWrap = area.querySelector('.table-wrap');
-    const dataTable = area.querySelector('.data-table');
-    const origTbody = dataTable ? dataTable.querySelector('tbody') : null;
-    const origThead = dataTable ? dataTable.querySelector('thead') : null;
-
-    const prevWidth = area.style.width;
-    const prevPadding = area.style.padding;
-    const prevBorder = area.style.border;
-    const prevShadow = area.style.boxShadow;
-    const prevWrapOverflow = tableWrap ? tableWrap.style.overflow : '';
-    const prevTableMinWidth = dataTable ? dataTable.style.minWidth : '';
 
     noPrints.forEach(el => { el.style.display = 'none'; });
     if (tableWrap) tableWrap.style.overflow = 'visible';
@@ -819,112 +821,121 @@ async function exportPdf() {
     area.style.border = '0';
     area.style.boxShadow = 'none';
 
-    // Hitung paginasi agar thead terulang di setiap halaman baru PDF
-    let pdfSource = area;
-    let tempHost = null;
+    const pageMaxH = 980;
+    const headerEl = area.querySelector('.report-header');
+    const statsEl = area.querySelector('.report-stats');
+    const titleEl = area.querySelector('.report-table-title');
+    const sigEl = area.querySelector('.report-signature');
 
-    if (dataTable && origTbody && origThead) {
-      const pageMaxH = 980; // tinggi aman area konten A4 pada lebar 700px
-      const headerEl = area.querySelector('.report-header');
-      const statsEl = area.querySelector('.report-stats');
-      const titleEl = area.querySelector('.report-table-title');
-      const sigEl = area.querySelector('.report-signature');
+    const topH = (headerEl?.offsetHeight || 0) + (statsEl?.offsetHeight || 0) + (titleEl?.offsetHeight || 0) + 42;
+    const theadH = origThead ? (origThead.offsetHeight || 40) : 0;
+    const sigH = (sigEl?.offsetHeight || 0) + 32;
+    const allRows = origTbody ? Array.from(origTbody.querySelectorAll('tr')) : [];
 
-      const topH = (headerEl?.offsetHeight || 0) + (statsEl?.offsetHeight || 0) + (titleEl?.offsetHeight || 0) + 42;
-      const theadH = origThead.offsetHeight || 40;
-      const sigH = (sigEl?.offsetHeight || 0) + 32;
-      const allRows = Array.from(origTbody.querySelectorAll('tr'));
+    const pages = [];
+    let currentRows = [];
+    let usedH = topH + theadH;
 
-      const pages = [];
-      let currentRows = [];
-      let usedH = topH + theadH;
+    allRows.forEach(tr => {
+      const rowH = tr.offsetHeight || 90;
+      if (currentRows.length > 0 && usedH + rowH > pageMaxH) {
+        pages.push(currentRows);
+        currentRows = [tr];
+        usedH = theadH + rowH + 16;
+      } else {
+        currentRows.push(tr);
+        usedH += rowH;
+      }
+    });
+    if (currentRows.length || !pages.length) pages.push(currentRows);
 
-      allRows.forEach(tr => {
-        const rowH = tr.offsetHeight || 90;
-        if (currentRows.length > 0 && usedH + rowH > pageMaxH) {
-          pages.push(currentRows);
-          currentRows = [tr];
-          usedH = theadH + rowH + 16;
-        } else {
-          currentRows.push(tr);
-          usedH += rowH;
-        }
-      });
-      if (currentRows.length) pages.push(currentRows);
+    tempHost = document.createElement('div');
+    tempHost.style.width = '700px';
+    tempHost.style.background = '#ffffff';
+    tempHost.style.margin = '0 auto';
 
-      if (pages.length > 1) {
-        tempHost = document.createElement('div');
-        tempHost.style.width = '700px';
-        tempHost.style.padding = '10px';
-        tempHost.style.background = '#ffffff';
-        tempHost.style.margin = '0 auto';
+    const pageElements = [];
 
-        pages.forEach((rows, pIdx) => {
-          if (pIdx > 0) {
-            const brk = document.createElement('div');
-            brk.className = 'html2pdf__page-break';
-            tempHost.appendChild(brk);
-          } else {
-            if (headerEl) tempHost.appendChild(headerEl.cloneNode(true));
-            if (statsEl) tempHost.appendChild(statsEl.cloneNode(true));
-            if (titleEl) tempHost.appendChild(titleEl.cloneNode(true));
-          }
+    pages.forEach((rows, pIdx) => {
+      const pageEl = document.createElement('div');
+      pageEl.style.width = '700px';
+      pageEl.style.padding = '10px';
+      pageEl.style.background = '#ffffff';
 
-          const tbl = document.createElement('table');
-          tbl.className = 'data-table';
-          tbl.style.minWidth = '0';
-          tbl.style.width = '100%';
-          tbl.appendChild(origThead.cloneNode(true));
+      if (pIdx === 0) {
+        if (headerEl) pageEl.appendChild(headerEl.cloneNode(true));
+        if (statsEl) pageEl.appendChild(statsEl.cloneNode(true));
+        if (titleEl) pageEl.appendChild(titleEl.cloneNode(true));
+      }
 
-          const tb = document.createElement('tbody');
-          rows.forEach(r => tb.appendChild(r.cloneNode(true)));
-          tbl.appendChild(tb);
-          tempHost.appendChild(tbl);
-        });
+      if (origThead && rows.length) {
+        const tbl = document.createElement('table');
+        tbl.className = 'data-table';
+        tbl.style.minWidth = '0';
+        tbl.style.width = '100%';
+        tbl.appendChild(origThead.cloneNode(true));
 
-        if (sigEl) {
-          if (usedH + sigH > pageMaxH) {
-            const brk = document.createElement('div');
-            brk.className = 'html2pdf__page-break';
-            tempHost.appendChild(brk);
-          }
-          tempHost.appendChild(sigEl.cloneNode(true));
-        }
+        const tb = document.createElement('tbody');
+        rows.forEach(r => tb.appendChild(r.cloneNode(true)));
+        tbl.appendChild(tb);
+        pageEl.appendChild(tbl);
+      }
 
-        area.style.display = 'none';
-        area.parentNode.insertBefore(tempHost, area.nextSibling);
-        pdfSource = tempHost;
+      tempHost.appendChild(pageEl);
+      pageElements.push(pageEl);
+    });
+
+    if (sigEl) {
+      if (usedH + sigH > pageMaxH) {
+        const sigPage = document.createElement('div');
+        sigPage.style.width = '700px';
+        sigPage.style.padding = '10px';
+        sigPage.style.background = '#ffffff';
+        sigPage.appendChild(sigEl.cloneNode(true));
+        tempHost.appendChild(sigPage);
+        pageElements.push(sigPage);
+      } else {
+        pageElements[pageElements.length - 1].appendChild(sigEl.cloneNode(true));
       }
     }
 
-    const opt = {
-      margin: [8, 8, 8, 8],
-      filename: `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`,
-      image: { type: 'jpeg', quality: 0.95 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'] }
-    };
+    area.style.display = 'none';
+    area.parentNode.insertBefore(tempHost, area.nextSibling);
+    window.scrollTo(0, 0);
 
-    try {
-      await html2pdf().set(opt).from(pdfSource).save();
-    } finally {
-      if (tempHost && tempHost.parentNode) tempHost.parentNode.removeChild(tempHost);
-      area.style.display = '';
-      noPrints.forEach(el => { el.style.display = ''; });
-      if (tableWrap) tableWrap.style.overflow = prevWrapOverflow;
-      if (dataTable) dataTable.style.minWidth = prevTableMinWidth;
-      area.style.width = prevWidth;
-      area.style.padding = prevPadding;
-      area.style.border = prevBorder;
-      area.style.boxShadow = prevShadow;
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
+    const imgW = 194;
+
+    for (let i = 0; i < pageElements.length; i++) {
+      const canvas = await html2canvas(pageElements[i], {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff',
+        scrollX: 0,
+        scrollY: 0
+      });
+      const imgData = canvas.toDataURL('image/jpeg', 0.94);
+      const imgH = (canvas.height * imgW) / canvas.width;
+      if (i > 0) pdf.addPage();
+      pdf.addImage(imgData, 'JPEG', 8, 8, imgW, Math.min(imgH, 281));
     }
 
+    pdf.save(`Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`);
     showToast('File PDF berhasil diunduh.');
   } catch (err) {
     showToast('Gagal membuat PDF otomatis, membuka mode cetak...');
     window.print();
   } finally {
+    if (tempHost && tempHost.parentNode) tempHost.parentNode.removeChild(tempHost);
+    area.style.display = '';
+    noPrints.forEach(el => { el.style.display = ''; });
+    if (tableWrap) tableWrap.style.overflow = prevWrapOverflow;
+    if (dataTable) dataTable.style.minWidth = prevTableMinWidth;
+    area.style.width = prevWidth;
+    area.style.padding = prevPadding;
+    area.style.border = prevBorder;
+    area.style.boxShadow = prevShadow;
     if (btn) {
       btn.disabled = false;
       btn.textContent = 'Export PDF';
