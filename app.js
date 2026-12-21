@@ -671,10 +671,8 @@ function renderExportChecklistHtml(r) {
   const chk = r.checklist || {};
   const itemsHtml = CHECKLIST_ITEMS.map(item => {
     const checked = !!chk[item.key];
-    const boxSvg = checked
-      ? `<svg viewBox="0 0 18 18" class="exp-chk-box checked" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#2563eb"/><path d="M5 9.2L7.8 12L13 6.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
-      : `<svg viewBox="0 0 18 18" class="exp-chk-box" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="3.5" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/></svg>`;
-    return `<div class="exp-chk-item">${boxSvg}<span>${esc(item.label)}</span></div>`;
+    const boxHtml = `<span class="exp-chk-box${checked ? ' checked' : ''}" aria-hidden="true">${checked ? '✓' : ''}</span>`;
+    return `<div class="exp-chk-item">${boxHtml}<span>${esc(item.label)}</span></div>`;
   }).join('');
 
   const noteText = r.notes ? esc(r.notes) : '<span class="exp-note-placeholder">Catatan khusus...</span>';
@@ -698,7 +696,6 @@ function renderExport() {
     statsEl.innerHTML = `
       <div class="report-stats-top">
         <div class="report-stats-title">
-          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
           <span>STATISTIK PENGECEKAN RUMAH</span>
         </div>
         <div class="report-stats-summary">Total: ${total} Unit | Aman: ${safeCount} (${safePct}%)</div>
@@ -815,8 +812,8 @@ async function exportPdf() {
     if (tableWrap) tableWrap.style.overflow = 'visible';
     if (dataTable) dataTable.style.minWidth = '0';
 
-    area.style.width = '760px';
-    area.style.padding = '12px';
+    area.style.width = '700px';
+    area.style.padding = '10px';
     area.style.border = '0';
     area.style.boxShadow = 'none';
 
