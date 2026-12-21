@@ -977,8 +977,9 @@ async function exportPdf() {
       pdf.addImage(imgData, 'JPEG', offsetX, 8, drawW, drawH);
     }
 
-    pdf.save(`Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`);
-    showToast('File PDF berhasil diunduh.');
+    const pdfBlob = pdf.output('blob');
+    const filename = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`;
+    await saveExportFile(pdfBlob, filename, 'application/pdf');
   } catch (err) {
     showToast('Gagal membuat PDF otomatis, membuka mode cetak...');
     window.print();
@@ -1093,12 +1094,75 @@ function exportExcel() {
   `;
 
   const blob = new Blob(['\ufeff' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const filename = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.xls`;
+  saveExportFile(blob, filename, 'application/vnd.ms-excel');
+}
+
+function blobToBase64(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      const result = String(reader.result || '');
+      const base64 = result.split(',')[1] || '';
+      resolve(base64);
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function saveExportFile(blob, filename, mimeType) {
+  const isNative = !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
+  const Plugins = window.Capacitor && window.Capacitor.Plugins ? window.Capacitor.Plugins : {};
+
+  if (isNative) {
+    if (Plugins.Filesystem) {
+      try {
+        const base64 = await blobToBase64(blob);
+        const saved = await Plugins.Filesystem.writeFile({
+          path: filename,
+          data: base64,
+          directory: 'DOCUMENTS'
+        });
+        showToast(`Tersimpan di folder Documents: ${filename}`);
+        if (Plugins.Share && saved && saved.uri) {
+          await Plugins.Share.share({
+            title: filename,
+            url: saved.uri,
+            dialogTitle: 'Simpan atau Bagikan Laporan'
+          });
+        }
+        return;
+      } catch (e) {
+        showToast('Gagal menyimpan ke penyimpanan HP: ' + (e.message || e));
+        return;
+      }
+    }
+
+    // Fallback jika APK belum memiliki plugin Filesystem
+    if (navigator.canShare) {
+      try {
+        const file = new File([blob], filename, { type: mimeType });
+        if (navigator.canShare({ files: [file] })) {
+          await navigator.share({ files: [file], title: filename });
+          return;
+        }
+      } catch (_) {}
+    }
+
+    showToast('APK perlu diperbarui sekali dari GitHub Actions agar bisa simpan file langsung ke HP.');
+    return;
+  }
+
+  // Browser / PWA (Chrome, Edge, Desktop)
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.xls`;
+  a.download = filename;
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(a.href);
-  showToast('File Excel (.xls) berhasil diunduh.');
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  showToast(`File ${filename} berhasil diunduh.`);
 }
 
 // PROFILE & SETTINGS
