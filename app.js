@@ -905,17 +905,14 @@ async function exportPdf() {
     });
 
     if (sigEl) {
-      if (usedH + sigH > pageMaxH) {
-        const sigPage = document.createElement('div');
-        sigPage.style.width = '700px';
-        sigPage.style.padding = '10px';
-        sigPage.style.background = '#ffffff';
-        sigPage.appendChild(sigEl.cloneNode(true));
-        tempHost.appendChild(sigPage);
-        pageElements.push(sigPage);
-      } else {
-        pageElements[pageElements.length - 1].appendChild(sigEl.cloneNode(true));
-      }
+      const lastPage = pageElements[pageElements.length - 1];
+      const sigClone = sigEl.cloneNode(true);
+      sigClone.style.marginTop = '14px';
+      const sigSpace = sigClone.querySelector('.sig-space');
+      if (sigSpace) sigSpace.style.height = '38px';
+
+      // Ukur tinggi nyata halaman terakhir setelah masuk DOM sementara
+      lastPage.appendChild(sigClone);
     }
 
     area.style.display = 'none';
@@ -923,9 +920,28 @@ async function exportPdf() {
     window.scrollTo(0, 0);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
+    // Jika halaman terakhir terlalu tinggi (> 1120px) karena tanda tangan, baru pisah ke halaman baru
+    if (sigEl && pageElements.length > 0) {
+      const lastPage = pageElements[pageElements.length - 1];
+      if (lastPage.offsetHeight > 1120) {
+        const sigClone = lastPage.querySelector('.report-signature');
+        if (sigClone) {
+          lastPage.removeChild(sigClone);
+          const sigPage = document.createElement('div');
+          sigPage.style.width = '700px';
+          sigPage.style.padding = '10px';
+          sigPage.style.background = '#ffffff';
+          sigPage.appendChild(sigClone);
+          tempHost.appendChild(sigPage);
+          pageElements.push(sigPage);
+        }
+      }
+    }
+
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-    const imgW = 194;
+    const maxW = 194;
+    const maxH = 281;
 
     for (let i = 0; i < pageElements.length; i++) {
       const canvas = await html2canvas(pageElements[i], {
@@ -936,9 +952,16 @@ async function exportPdf() {
         scrollY: 0
       });
       const imgData = canvas.toDataURL('image/jpeg', 0.92);
-      const imgH = (canvas.height * imgW) / canvas.width;
+      let drawW = maxW;
+      let drawH = (canvas.height * drawW) / canvas.width;
+      if (drawH > maxH) {
+        const ratio = maxH / drawH;
+        drawH = maxH;
+        drawW = drawW * ratio;
+      }
+      const offsetX = 8 + (maxW - drawW) / 2;
       if (i > 0) pdf.addPage();
-      pdf.addImage(imgData, 'JPEG', 8, 8, imgW, Math.min(imgH, 281));
+      pdf.addImage(imgData, 'JPEG', offsetX, 8, drawW, drawH);
     }
 
     pdf.save(`Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`);
