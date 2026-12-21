@@ -34,6 +34,15 @@ jobs:
           npm init -y
           npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           npx cap init "Sensus Barak" "com.dasema.sensusbarak" --web-dir www
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+            cfg.server = {
+              url: "https://dasema161226.github.io/Sensus_Barak/",
+              cleartext: false
+            };
+            fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+          '
           npx cap add android
 
       - name: Configure Android permissions
