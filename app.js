@@ -532,6 +532,28 @@ async function submitCensus() {
   }
 }
 
+const CHECKLIST_ITEMS = [
+  { key: 'socket', label: 'Stop kontak dicabut' },
+  { key: 'lamp', label: 'Kondisi lampu mati' },
+  { key: 'gas', label: 'Kompor gas kondisi mati' },
+  { key: 'electronic', label: 'Elektronik kondisi mati' },
+  { key: 'locked', label: 'Rumah terkunci aman' }
+];
+
+function renderExportChecklistHtml(r) {
+  const chk = r.checklist || {};
+  const itemsHtml = CHECKLIST_ITEMS.map(item => {
+    const checked = !!chk[item.key];
+    const boxSvg = checked
+      ? `<svg viewBox="0 0 18 18" class="exp-chk-box checked" aria-hidden="true"><rect width="18" height="18" rx="4" fill="#2563eb"/><path d="M5 9.2L7.8 12L13 6.5" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`
+      : `<svg viewBox="0 0 18 18" class="exp-chk-box" aria-hidden="true"><rect x="1" y="1" width="16" height="16" rx="3.5" fill="#fff" stroke="#cbd5e1" stroke-width="1.6"/></svg>`;
+    return `<div class="exp-chk-item">${boxSvg}<span>${esc(item.label)}</span></div>`;
+  }).join('');
+
+  const noteText = r.notes ? esc(r.notes) : '<span class="exp-note-placeholder">Catatan khusus...</span>';
+  return `<div class="exp-chk-list">${itemsHtml}<div class="exp-chk-note">${noteText}</div></div>`;
+}
+
 // EXPORT
 function renderExport() {
   const sorted = [...state.records].sort((a, b) =>
@@ -565,10 +587,7 @@ function renderExport() {
               <small>(${esc(r.houseNo)})${r.block ? ' · ' + esc(r.block) : ''}</small>
             </td>
             <td><span class="pill ${escAttr(r.status)}">${esc(r.status)}</span></td>
-            <td>
-              <strong>${r.checklistCount}/5 ${r.checklistLengkap ? 'Lengkap' : 'Ada Catatan'}</strong><br>
-              <small>${esc(r.notes || '-')}</small>
-            </td>
+            <td>${renderExportChecklistHtml(r)}</td>
             <td>
               ${(r.photoItems && r.photoItems.length)
                 ? `<div class="table-photos">${r.photoItems.map(p =>
@@ -590,29 +609,34 @@ function exportExcel() {
   }
 
   const head = [
-    'NO', 'NO. PINTU', 'BLOK', 'NAMA PENGHUNI', 'STATUS PENGHUNI',
-    'STOP KONTAK DICABUT', 'LAMPU MATI', 'KOMPOR GAS MATI',
-    'ELEKTRONIK MATI', 'RUMAH TERKUNCI', 'CATATAN KHUSUS', 'LINK FOTO GOOGLE DRIVE'
+    'NO',
+    'NAMA / NO. PINTU',
+    'STATUS PENGHUNI',
+    'CHECKLIST KEAMANAN & KETERANGAN',
+    'DOKUMENTASI FOTO (MULTI-FOTO)'
   ];
 
   const sorted = [...state.records].sort((a, b) =>
     String(a.houseNo).localeCompare(String(b.houseNo), undefined, { numeric: true })
   );
 
-  const rows = sorted.map((r, i) => [
-    i + 1,
-    r.houseNo,
-    r.block || '',
-    r.occupant || '',
-    r.status,
-    r.checklist?.socket ? 'Ya' : 'Tidak',
-    r.checklist?.lamp ? 'Ya' : 'Tidak',
-    r.checklist?.gas ? 'Ya' : 'Tidak',
-    r.checklist?.electronic ? 'Ya' : 'Tidak',
-    r.checklist?.locked ? 'Ya' : 'Tidak',
-    r.notes || '',
-    (r.photos || []).join(' | ')
-  ]);
+  const rows = sorted.map((r, i) => {
+    const chk = r.checklist || {};
+    const checklistLines = CHECKLIST_ITEMS.map(item =>
+      `${chk[item.key] ? '☑' : '☐'} ${item.label}`
+    );
+    checklistLines.push('----------------');
+    checklistLines.push(r.notes ? `Catatan: ${r.notes}` : 'Catatan khusus...');
+
+    const namaPintu = `${r.occupant || '-'} (${r.houseNo})${r.block ? ' · ' + r.block : ''}`;
+    return [
+      i + 1,
+      namaPintu,
+      r.status,
+      checklistLines.join('\n'),
+      (r.photos || []).join('\n') || '-'
+    ];
+  });
 
   const csv = [head, ...rows]
     .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))

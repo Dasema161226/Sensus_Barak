@@ -979,6 +979,39 @@ button {
   border: 1px solid var(--line);
 }
 
+.exp-chk-list {
+  display: grid;
+  gap: 6px;
+  min-width: 210px;
+}
+
+.exp-chk-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.exp-chk-box {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.exp-chk-note {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+  font-size: 11.5px;
+  color: var(--ink);
+}
+
+.exp-note-placeholder {
+  color: #94a3b8;
+}
+
 .export-actions {
   display: flex;
   gap: 12px;
@@ -1087,6 +1120,7 @@ button {
 }
 
 @media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   body { background: #fff; }
   .sidebar, .topbar, .mobile-nav, .no-print { display: none !important; }
   .main-content { padding: 0; max-width: none; }
