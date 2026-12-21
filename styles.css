@@ -190,8 +190,8 @@ button {
   top: 0;
   height: 44px;
   border-radius: 12px;
-  background: var(--blue-soft);
-  box-shadow: inset 0 0 0 1px #dbeafe;
+  background: linear-gradient(135deg, #2563eb, #173b70);
+  box-shadow: 0 6px 16px rgba(23, 59, 112, 0.26);
   transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), height 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
   pointer-events: none;
   z-index: 0;
@@ -211,15 +211,16 @@ button {
   display: flex;
   align-items: center;
   gap: 11px;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, background 0.2s ease;
 }
 
-.side-nav .nav-item:hover {
-  color: var(--blue);
+.side-nav .nav-item:not(.active):hover {
+  background: #f1f5f9;
+  color: #0f172a;
 }
 
 .side-nav .nav-item.active {
-  color: var(--blue);
+  color: #ffffff;
   font-weight: 700;
 }
 
@@ -1189,10 +1190,10 @@ button {
     position: absolute;
     top: 6px;
     left: 0;
-    height: 44px;
+    height: 46px;
     border-radius: 14px;
-    background: var(--blue-soft);
-    box-shadow: inset 0 0 0 1px #dbeafe;
+    background: linear-gradient(135deg, #2563eb, #173b70);
+    box-shadow: 0 6px 14px rgba(23, 59, 112, 0.28);
     transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
     pointer-events: none;
     z-index: 0;
@@ -1214,7 +1215,7 @@ button {
     transition: color 0.2s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   }
   .mobile-nav .nav-item.active {
-    color: var(--blue);
+    color: #ffffff;
     transform: translateY(-1px);
   }
   .mobile-nav .nav-item.active .svg-ico {
