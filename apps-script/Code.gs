@@ -254,7 +254,7 @@ function saveCensus(payload) {
     const row = [
       new Date(),
       houseNo,
-      String(payload.occupant || '').trim(),
+      String(payload.occupant || '').trim().toUpperCase(),
       payload.status,
       checklistValues[0],
       checklistValues[1],

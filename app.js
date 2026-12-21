@@ -59,21 +59,23 @@ document.addEventListener('DOMContentLoaded', () => {
   initSplash();
   initNavigation();
   initFilters();
-  initHouseNoInput();
+  initUppercaseInputs();
   loadProfileUI();
   updateGreeting();
 });
 
-function initHouseNoInput() {
-  const input = document.getElementById('houseNo');
-  if (!input) return;
-  input.addEventListener('input', () => {
-    const start = input.selectionStart;
-    const end = input.selectionEnd;
-    input.value = input.value.toUpperCase();
-    if (typeof start === 'number' && typeof end === 'number') {
-      input.setSelectionRange(start, end);
-    }
+function initUppercaseInputs() {
+  ['houseNo', 'occupant'].forEach(id => {
+    const input = document.getElementById(id);
+    if (!input) return;
+    input.addEventListener('input', () => {
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      input.value = input.value.toUpperCase();
+      if (typeof start === 'number' && typeof end === 'number') {
+        input.setSelectionRange(start, end);
+      }
+    });
   });
 }
 
@@ -299,7 +301,7 @@ function editUnit(houseNo) {
 
   resetForm();
   document.getElementById('houseNo').value = String(r.houseNo || '').toUpperCase();
-  document.getElementById('occupant').value = r.occupant || '';
+  document.getElementById('occupant').value = String(r.occupant || '').toUpperCase();
   document.getElementById('notes').value = r.notes || '';
 
   const statusRadio = document.querySelector(`input[name="status"][value="${r.status}"]`);
@@ -445,7 +447,7 @@ function collectFormPayload() {
 
   return {
     houseNo: document.getElementById('houseNo').value.trim().toUpperCase(),
-    occupant: document.getElementById('occupant').value.trim(),
+    occupant: document.getElementById('occupant').value.trim().toUpperCase(),
     status: document.querySelector('input[name="status"]:checked').value,
     notes: document.getElementById('notes').value.trim(),
     checklist,
