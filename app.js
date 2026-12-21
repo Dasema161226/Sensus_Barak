@@ -63,6 +63,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavigation();
   initFilters();
   initUppercaseInputs();
+  initPhotoDragAndDrop();
   initPwa();
   loadProfileUI();
   updateGreeting();
@@ -498,25 +499,57 @@ function goStep(step) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+function initPhotoDragAndDrop() {
+  const dropZone = document.getElementById('galleryDropZone');
+  if (!dropZone) return;
+
+  ['dragenter', 'dragover'].forEach(evt => {
+    dropZone.addEventListener(evt, e => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.add('is-dragover');
+    });
+  });
+
+  ['dragleave', 'drop'].forEach(evt => {
+    dropZone.addEventListener(evt, e => {
+      e.preventDefault();
+      e.stopPropagation();
+      dropZone.classList.remove('is-dragover');
+    });
+  });
+
+  dropZone.addEventListener('drop', async e => {
+    const files = e.dataTransfer?.files;
+    if (files && files.length) {
+      await processPhotoFiles(files);
+    }
+  });
+}
+
 // IMAGE COMPRESSION & PREVIEW
 async function handlePhotos(event) {
-  const files = Array.from(event.target.files || []);
+  await processPhotoFiles(event.target.files);
+  event.target.value = '';
+}
+
+async function processPhotoFiles(fileList) {
+  const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+
   const totalCount = state.existingPhotos.length + state.newPhotos.length;
   const available = Math.max(0, 5 - totalCount);
 
   if (available === 0) {
     showToast('Maksimal 5 foto per unit.');
-    event.target.value = '';
     return;
   }
 
   for (const file of files.slice(0, available)) {
-    if (!file.type.startsWith('image/')) continue;
     const compressed = await compressImage(file, 1280, 0.78);
     state.newPhotos.push({ name: file.name, dataUrl: compressed });
   }
 
-  event.target.value = '';
   renderPhotoPreviews();
 }
 
