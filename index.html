@@ -419,11 +419,11 @@
       <!-- PAGE: LAPORAN & PREVIEW EKSPOR -->
       <section id="page-export" class="page">
         <div class="export-actions export-actions-top no-print">
-          <button class="btn btn-pdf" onclick="window.print()">Export PDF</button>
+          <button id="exportPdfBtn" class="btn btn-pdf" onclick="exportPdf()">Export PDF</button>
           <button class="btn btn-excel" onclick="exportExcel()">Export Excel</button>
         </div>
 
-        <div class="card export-sheet">
+        <div id="exportReportArea" class="card export-sheet">
           <div class="card-head no-print">
             <div>
               <h3>Preview Ekspor</h3>
@@ -527,6 +527,7 @@
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="toast hidden"></div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
   <script src="config.js"></script>
   <script src="app.js"></script>
 </body>

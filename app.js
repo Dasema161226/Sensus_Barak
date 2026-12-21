@@ -754,6 +754,105 @@ function renderExport() {
   `;
 }
 
+async function preloadPhotosForPdf() {
+  const url = getWebAppUrl();
+  if (!url) return;
+
+  const ids = [];
+  state.records.forEach(r => {
+    (r.photoItems || []).forEach(p => {
+      if (p.id && !photoDataCache[p.id]) ids.push(p.id);
+    });
+  });
+  if (!ids.length) return;
+
+  await Promise.all(ids.map(async id => {
+    try {
+      const res = await fetch(`${url}?action=getPhoto&id=${encodeURIComponent(id)}`);
+      const data = await res.json();
+      if (data.success && data.dataUrl) {
+        photoDataCache[id] = data.dataUrl;
+      }
+    } catch (_) {}
+  }));
+
+  renderExport();
+}
+
+async function exportPdf() {
+  if (!state.records.length) {
+    showToast('Belum ada data untuk diekspor.');
+    return;
+  }
+
+  if (typeof html2pdf === 'undefined') {
+    window.print();
+    return;
+  }
+
+  const btn = document.getElementById('exportPdfBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Menyiapkan PDF...';
+  }
+
+  try {
+    await preloadPhotosForPdf();
+
+    const area = document.getElementById('exportReportArea');
+    const noPrints = Array.from(area.querySelectorAll('.no-print'));
+    const tableWrap = area.querySelector('.table-wrap');
+    const dataTable = area.querySelector('.data-table');
+
+    const prevWidth = area.style.width;
+    const prevPadding = area.style.padding;
+    const prevBorder = area.style.border;
+    const prevShadow = area.style.boxShadow;
+    const prevWrapOverflow = tableWrap ? tableWrap.style.overflow : '';
+    const prevTableMinWidth = dataTable ? dataTable.style.minWidth : '';
+
+    noPrints.forEach(el => { el.style.display = 'none'; });
+    if (tableWrap) tableWrap.style.overflow = 'visible';
+    if (dataTable) dataTable.style.minWidth = '0';
+
+    area.style.width = '760px';
+    area.style.padding = '12px';
+    area.style.border = '0';
+    area.style.boxShadow = 'none';
+
+    const opt = {
+      margin: [8, 8, 8, 8],
+      filename: `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`,
+      image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    try {
+      await html2pdf().set(opt).from(area).save();
+    } finally {
+      noPrints.forEach(el => { el.style.display = ''; });
+      if (tableWrap) tableWrap.style.overflow = prevWrapOverflow;
+      if (dataTable) dataTable.style.minWidth = prevTableMinWidth;
+      area.style.width = prevWidth;
+      area.style.padding = prevPadding;
+      area.style.border = prevBorder;
+      area.style.boxShadow = prevShadow;
+    }
+
+    showToast('File PDF berhasil diunduh.');
+  } catch (err) {
+    showToast('Gagal membuat PDF otomatis, membuka mode cetak...');
+    window.print();
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Export PDF';
+    }
+  }
+}
+
 function exportExcel() {
   if (!state.records.length) {
     showToast('Belum ada data untuk diekspor.');
