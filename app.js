@@ -394,7 +394,10 @@ function resetForm() {
   });
   state.newPhotos = [];
   state.existingPhotos = [];
-  document.getElementById('photoInput').value = '';
+  const cam = document.getElementById('cameraInput');
+  const gal = document.getElementById('galleryInput');
+  if (cam) cam.value = '';
+  if (gal) gal.value = '';
   renderPhotoPreviews();
 }
 

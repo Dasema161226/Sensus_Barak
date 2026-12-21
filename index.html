@@ -367,14 +367,23 @@
         <!-- STEP 3: DOKUMENTASI FOTO -->
         <div id="step-3" class="wizard-pane">
           <div class="card form-card">
-            <p class="step-sub">Ambil foto kondisi unit barak</p>
+            <p class="step-sub">Ambil foto langsung dari kamera atau pilih dari galeri (Maks. 5 Foto)</p>
 
-            <label class="upload-zone">
-              <input id="photoInput" type="file" accept="image/*" capture="environment" multiple onchange="handlePhotos(event)">
-              <span class="upload-ico">📷</span>
-              <strong>Ambil Foto</strong>
-              <small>(Maks. 5 Foto)</small>
-            </label>
+            <div class="photo-actions">
+              <label class="upload-btn-card">
+                <input id="cameraInput" type="file" accept="image/*" capture="environment" onchange="handlePhotos(event)">
+                <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+                <strong>Buka Kamera</strong>
+                <small>Foto langsung</small>
+              </label>
+
+              <label class="upload-btn-card">
+                <input id="galleryInput" type="file" accept="image/*" multiple onchange="handlePhotos(event)">
+                <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>
+                <strong>Pilih Galeri</strong>
+                <small>Dari penyimpanan</small>
+              </label>
+            </div>
 
             <div class="preview-head">
               <strong>Preview Foto</strong>

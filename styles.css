@@ -330,25 +330,9 @@ button {
   font-size: 13px;
 }
 
-/* PAGES & MOTION MORPHING */
+/* PAGES (INSTAN TANPA ANIMASI BERAT) */
 .page { display: none; }
-.page.active {
-  display: block;
-  animation: pageMorphIn 0.36s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes pageMorphIn {
-  0% {
-    opacity: 0;
-    transform: translateY(10px) scale(0.985);
-    filter: blur(4px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
-  }
-}
+.page.active { display: block; }
 
 .section-label {
   font-size: 13px;
@@ -713,10 +697,7 @@ button {
 }
 
 .wizard-pane { display: none; }
-.wizard-pane.active {
-  display: block;
-  animation: pageMorphIn 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
+.wizard-pane.active { display: block; }
 
 .form-card { max-width: 680px; margin: 0 auto; }
 
@@ -895,20 +876,37 @@ button {
   color: var(--muted);
 }
 
-.upload-zone {
-  display: block;
+.photo-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.upload-btn-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   border: 1.5px dashed #93c5fd;
   background: #f8fbff;
   border-radius: 16px;
-  padding: 24px 16px;
+  padding: 20px 12px;
   text-align: center;
   cursor: pointer;
+  color: var(--blue);
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
-.upload-zone input { display: none; }
-.upload-ico { display: block; font-size: 30px; margin-bottom: 6px; }
-.upload-zone strong { display: block; color: var(--blue); font-size: 14px; }
-.upload-zone small { color: var(--muted); font-size: 12px; }
+.upload-btn-card:hover {
+  background: #eff6ff;
+  border-color: var(--blue);
+}
+
+.upload-btn-card input { display: none; }
+.upload-btn-card .svg-ico { width: 28px; height: 28px; margin-bottom: 2px; }
+.upload-btn-card strong { font-size: 13.5px; color: var(--navy); }
+.upload-btn-card small { font-size: 11.5px; color: var(--muted); }
 
 .preview-head {
   display: flex;
@@ -1179,8 +1177,7 @@ button {
     bottom: 0;
     left: 0;
     right: 0;
-    background: rgba(255, 255, 255, 0.96);
-    backdrop-filter: blur(12px);
+    background: var(--white);
     border-top: 1px solid var(--line);
     justify-content: space-around;
     padding: 8px 6px calc(8px + env(safe-area-inset-bottom));
@@ -1193,8 +1190,9 @@ button {
     height: 46px;
     border-radius: 14px;
     background: linear-gradient(135deg, #2563eb, #173b70);
-    box-shadow: 0 6px 14px rgba(23, 59, 112, 0.28);
-    transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), width 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    box-shadow: 0 4px 12px rgba(23, 59, 112, 0.24);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), width 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+    will-change: transform, width;
     pointer-events: none;
     z-index: 0;
   }
