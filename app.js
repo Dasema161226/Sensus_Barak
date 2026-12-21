@@ -92,8 +92,38 @@ function initSplash() {
   document.getElementById('enterAppBtn').addEventListener('click', () => {
     document.getElementById('splashScreen').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
+    requestAnimationFrame(() => updateNavMorph(state.activePage));
     loadData();
   });
+  window.addEventListener('resize', () => updateNavMorph(state.activePage));
+}
+
+function updateNavMorph(page) {
+  const sideNav = document.getElementById('sideNav');
+  const sidePill = document.getElementById('sideMorphPill');
+  if (sideNav && sidePill) {
+    const activeSide = sideNav.querySelector(`.nav-item[data-page="${page}"]`);
+    if (activeSide) {
+      sidePill.style.opacity = '1';
+      sidePill.style.height = `${activeSide.offsetHeight}px`;
+      sidePill.style.transform = `translateY(${activeSide.offsetTop}px)`;
+    } else {
+      sidePill.style.opacity = '0';
+    }
+  }
+
+  const mobileNav = document.getElementById('mobileNav');
+  const mobilePill = document.getElementById('mobileMorphPill');
+  if (mobileNav && mobilePill) {
+    const activeMobile = mobileNav.querySelector(`.nav-item[data-page="${page}"]`);
+    if (activeMobile) {
+      mobilePill.style.opacity = '1';
+      mobilePill.style.width = `${activeMobile.offsetWidth}px`;
+      mobilePill.style.transform = `translateX(${activeMobile.offsetLeft}px)`;
+    } else {
+      mobilePill.style.opacity = '0';
+    }
+  }
 }
 
 function initNavigation() {
@@ -170,6 +200,7 @@ function go(page) {
   if (page === 'units') renderUnits();
   if (page === 'export') renderExport();
   if (page === 'profile') loadProfileUI();
+  requestAnimationFrame(() => updateNavMorph(page));
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
