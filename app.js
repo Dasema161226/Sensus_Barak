@@ -684,7 +684,34 @@ function renderExportChecklistHtml(r) {
 // EXPORT
 function renderExport() {
   const sorted = sortByHouseNo(state.records);
-  document.getElementById('exportTotalBadge').textContent = `${sorted.length} Unit`;
+  const total = sorted.length;
+  const safeCount = sorted.filter(r => r.checklistLengkap).length;
+  const warnCount = total - safeCount;
+  const safePct = total ? Math.round((safeCount / total) * 100) : 0;
+  const warnPct = total ? 100 - safePct : 0;
+
+  document.getElementById('exportTotalBadge').textContent = `${total} Unit`;
+  document.getElementById('reportOfficerName').textContent = getOfficerProfile().name;
+
+  const statsEl = document.getElementById('reportStats');
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="report-stats-top">
+        <div class="report-stats-title">
+          <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+          <span>STATISTIK PENGECEKAN RUMAH</span>
+        </div>
+        <div class="report-stats-summary">Total: ${total} Unit | Aman: ${safeCount} (${safePct}%)</div>
+      </div>
+      <div class="report-progress-bar">
+        <div class="report-progress-safe" style="width:${safePct}%"></div>
+      </div>
+      <div class="report-stats-legend">
+        <div class="legend-item"><span class="legend-dot safe"></span>Kondisi Aman: ${safeCount} (${safePct}%)</div>
+        <div class="legend-item"><span class="legend-dot warn"></span>Kondisi Kurang Aman: ${warnCount} (${warnPct}%)</div>
+      </div>
+    `;
+  }
 
   const wrap = document.getElementById('exportTableWrap');
   if (!sorted.length) {

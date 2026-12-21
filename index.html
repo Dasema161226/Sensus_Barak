@@ -423,7 +423,7 @@
           <button class="btn btn-excel" onclick="exportExcel()">Export Excel</button>
         </div>
 
-        <div class="card">
+        <div class="card export-sheet">
           <div class="card-head no-print">
             <div>
               <h3>Preview Ekspor</h3>
@@ -432,7 +432,31 @@
             <span class="badge-count" id="exportTotalBadge">0 Unit</span>
           </div>
 
+          <!-- HEADER LAPORAN PDF -->
+          <div class="report-header">
+            <img src="icon.svg" alt="Logo" class="report-logo">
+            <div class="report-brand">
+              <h2>PT Sajang Heulang (KP3)</h2>
+              <p>Sistem Manajemen Pengawasan &amp; Keselamatan Lingkungan</p>
+            </div>
+          </div>
+
+          <!-- STATISTIK PENGECEKAN RUMAH -->
+          <div id="reportStats" class="report-stats"></div>
+
+          <div class="report-table-title">PENDATAAN RUMAH, STATUS PENGHUNI &amp; DOKUMENTASI FOTO:</div>
+
           <div id="exportTableWrap" class="table-wrap"></div>
+
+          <!-- TANDA TANGAN PETUGAS -->
+          <div class="report-signature">
+            <div class="sig-box">
+              <div class="sig-label">Petugas Patroli / Pengecek,</div>
+              <div class="sig-space"></div>
+              <div class="sig-name" id="reportOfficerName">Petugas Sensus</div>
+              <div class="sig-caption">( Tanda Tangan &amp; Nama Terang )</div>
+            </div>
+          </div>
         </div>
       </section>
 
