@@ -1098,6 +1098,26 @@ button {
   flex-wrap: wrap;
 }
 
+#saveSettingsBtn {
+  transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), background 0.3s ease, box-shadow 0.3s ease;
+}
+
+#saveSettingsBtn.is-saving {
+  transform: scale(0.95);
+}
+
+#saveSettingsBtn.is-saved {
+  background: linear-gradient(135deg, #10b981, #059669);
+  box-shadow: 0 8px 18px rgba(16, 185, 129, 0.28);
+  animation: savePop 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes savePop {
+  0% { transform: scale(0.94); }
+  55% { transform: scale(1.05); }
+  100% { transform: scale(1); }
+}
+
 .db-links {
   display: flex;
   gap: 12px;

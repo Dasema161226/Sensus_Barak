@@ -756,13 +756,7 @@ function loadProfileUI() {
 }
 
 function updateDbLinks() {
-  const sheetLink = document.getElementById('sheetLink');
-  const driveLink = document.getElementById('driveLink');
-  if (state.spreadsheetUrl) sheetLink.href = state.spreadsheetUrl;
-  if (state.photoFolderUrl) {
-    driveLink.href = state.photoFolderUrl;
-    driveLink.classList.remove('hidden');
-  }
+  // Tautan database eksternal disembunyikan sesuai pengaturan UI
 }
 
 function saveSettings() {
@@ -774,6 +768,22 @@ function saveSettings() {
   localStorage.setItem(STORAGE_KEYS.OFFICER_ROLE, role);
   if (url) localStorage.setItem(STORAGE_KEYS.WEB_APP_URL, url);
   else localStorage.removeItem(STORAGE_KEYS.WEB_APP_URL);
+
+  const btn = document.getElementById('saveSettingsBtn');
+  if (btn) {
+    btn.classList.remove('is-saved');
+    btn.classList.add('is-saving');
+    btn.textContent = 'Menyimpan...';
+    setTimeout(() => {
+      btn.classList.remove('is-saving');
+      btn.classList.add('is-saved');
+      btn.textContent = 'Tersimpan';
+      setTimeout(() => {
+        btn.classList.remove('is-saved');
+        btn.textContent = 'Simpan Pengaturan';
+      }, 1600);
+    }, 220);
+  }
 
   updateGreeting();
   showToast('Pengaturan disimpan.');
@@ -794,9 +804,9 @@ async function testConnection() {
     if (data.spreadsheetUrl) state.spreadsheetUrl = data.spreadsheetUrl;
     if (data.photoFolderUrl) state.photoFolderUrl = data.photoFolderUrl;
     updateDbLinks();
-    showToast('✅ ' + (data.message || 'Koneksi berhasil!'));
+    showToast(data.message || 'Koneksi berhasil!');
   } catch (err) {
-    showToast('❌ Koneksi gagal: ' + err.message);
+    showToast('Koneksi gagal: ' + err.message);
   }
 }
 

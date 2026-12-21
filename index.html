@@ -401,12 +401,8 @@
       <!-- PAGE: LAPORAN & PREVIEW EKSPOR -->
       <section id="page-export" class="page">
         <div class="export-actions export-actions-top no-print">
-          <button class="btn btn-pdf" onclick="window.print()">
-            <span>📄</span> Export PDF
-          </button>
-          <button class="btn btn-excel" onclick="exportExcel()">
-            <span>📊</span> Export Excel
-          </button>
+          <button class="btn btn-pdf" onclick="window.print()">Export PDF</button>
+          <button class="btn btn-excel" onclick="exportExcel()">Export Excel</button>
         </div>
 
         <div class="card">
@@ -457,17 +453,8 @@
           </div>
 
           <div class="profile-actions">
-            <button class="btn btn-soft" onclick="testConnection()">🔌 Tes Koneksi</button>
-            <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan</button>
-          </div>
-
-          <div class="db-links">
-            <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1bjqXiZLDWsLl-QIBfkFWykoGztrWUncYvccb8h8eD0w/edit" target="_blank" rel="noopener">
-              📗 Buka Google Spreadsheet
-            </a>
-            <a id="driveLink" href="https://drive.google.com" target="_blank" rel="noopener" class="hidden">
-              📁 Buka Folder Foto Google Drive
-            </a>
+            <button id="testConnBtn" class="btn btn-soft" onclick="testConnection()">Tes Koneksi</button>
+            <button id="saveSettingsBtn" class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan</button>
           </div>
         </div>
       </section>
