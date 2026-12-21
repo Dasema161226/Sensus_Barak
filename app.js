@@ -643,12 +643,17 @@ function exportExcel() {
 
     const photoLinks = (r.photoItems && r.photoItems.length)
       ? r.photoItems.map((p, idx) =>
-          `<a href="${escAttr(p.url)}">Foto ${idx + 1}: ${esc(p.url)}</a>`
-        ).join('<br style="mso-data-placement:same-cell;">')
+          `<div style="margin-bottom:6px;">` +
+          `<img src="${escAttr(p.thumbUrl)}" width="140" height="105" alt="Foto ${idx + 1}" style="display:block;width:140px;height:105px;object-fit:cover;">` +
+          `<br style="mso-data-placement:same-cell;"><a href="${escAttr(p.url)}">Buka Foto ${idx + 1}</a>` +
+          `</div>`
+        ).join('')
       : '-';
 
+    const rowHeight = (r.photoItems && r.photoItems.length) ? Math.max(125, r.photoItems.length * 130) : 95;
+
     return `
-      <tr>
+      <tr style="height:${rowHeight}px;">
         <td style="text-align:center;vertical-align:top;border:1px solid #cbd5e1;padding:8px;">${i + 1}</td>
         <td style="vertical-align:top;border:1px solid #cbd5e1;padding:8px;">
           <b>${esc(r.occupant || '-')}</b><br style="mso-data-placement:same-cell;">
