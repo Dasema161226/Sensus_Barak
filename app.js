@@ -1,0 +1,701 @@
+const STORAGE_KEYS = {
+  WEB_APP_URL: 'sensus_web_app_url',
+  OFFICER_NAME: 'sensus_officer_name',
+  OFFICER_ROLE: 'sensus_officer_role'
+};
+
+const DEMO_RECORDS = [
+  {
+    houseNo: '001',
+    block: 'Blok A',
+    occupant: 'Budi Santoso',
+    status: 'Ada',
+    checklist: { socket: true, lamp: true, gas: true, electronic: true, locked: true },
+    checklistCount: 5,
+    checklistLengkap: true,
+    notes: '',
+    photos: [],
+    photoItems: []
+  },
+  {
+    houseNo: '002',
+    block: 'Blok A',
+    occupant: 'Siti Aminah',
+    status: 'Kosong',
+    checklist: { socket: true, lamp: true, gas: true, electronic: true, locked: true },
+    checklistCount: 5,
+    checklistLengkap: true,
+    notes: 'Unit kosong terawat',
+    photos: [],
+    photoItems: []
+  },
+  {
+    houseNo: '003',
+    block: 'Blok A',
+    occupant: 'Ahmad Rizki',
+    status: 'Rusak',
+    checklist: { socket: true, lamp: true, gas: false, electronic: true, locked: true },
+    checklistCount: 4,
+    checklistLengkap: false,
+    notes: 'Keran air kamar mandi bocor',
+    photos: [],
+    photoItems: []
+  }
+];
+
+let state = {
+  records: [],
+  activePage: 'dashboard',
+  unitFilter: '',
+  currentStep: 1,
+  newPhotos: [],       // { name, dataUrl }
+  existingPhotos: [],  // [{ id, url, thumbUrl }]
+  spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${window.APP_CONFIG.SPREADSHEET_ID}/edit`,
+  photoFolderUrl: ''
+};
+
+// INIT
+document.addEventListener('DOMContentLoaded', () => {
+  initSplash();
+  initNavigation();
+  initFilters();
+  loadProfileUI();
+  updateGreeting();
+});
+
+function initSplash() {
+  document.getElementById('enterAppBtn').addEventListener('click', () => {
+    document.getElementById('splashScreen').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    loadData();
+  });
+}
+
+function initNavigation() {
+  document.querySelectorAll('[data-page]').forEach(btn => {
+    btn.addEventListener('click', () => go(btn.dataset.page));
+  });
+  document.getElementById('backBtn').addEventListener('click', () => go('dashboard'));
+  document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
+}
+
+function initFilters() {
+  document.querySelectorAll('#filterPills .chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      state.unitFilter = chip.dataset.filter;
+      document.querySelectorAll('#filterPills .chip').forEach(c => c.classList.toggle('active', c === chip));
+      renderUnits();
+    });
+  });
+}
+
+function getWebAppUrl() {
+  return (localStorage.getItem(STORAGE_KEYS.WEB_APP_URL) || window.APP_CONFIG.WEB_APP_URL || '').trim();
+}
+
+function getOfficerProfile() {
+  return {
+    name: localStorage.getItem(STORAGE_KEYS.OFFICER_NAME) || window.APP_CONFIG.DEFAULT_OFFICER_NAME,
+    role: localStorage.getItem(STORAGE_KEYS.OFFICER_ROLE) || window.APP_CONFIG.DEFAULT_OFFICER_ROLE
+  };
+}
+
+function updateGreeting() {
+  const hour = new Date().getHours();
+  let greeting = 'Selamat Malam,';
+  if (hour >= 4 && hour < 11) greeting = 'Selamat Pagi,';
+  else if (hour >= 11 && hour < 15) greeting = 'Selamat Siang,';
+  else if (hour >= 15 && hour < 18) greeting = 'Selamat Sore,';
+
+  const officer = getOfficerProfile();
+  const initials = officer.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || 'PS';
+
+  document.getElementById('officerInitials').textContent = initials;
+  if (state.activePage === 'dashboard') {
+    document.getElementById('headerGreeting').textContent = greeting;
+    document.getElementById('headerTitle').textContent = `${officer.name} 👋`;
+    document.getElementById('headerSub').textContent = officer.role;
+  }
+}
+
+function go(page) {
+  state.activePage = page;
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === `page-${page}`));
+  document.querySelectorAll('.nav-item[data-page]').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+
+  const pageMeta = {
+    dashboard: { showBack: false },
+    units: { title: 'Daftar Unit Barak', sub: 'Cari dan kelola data unit', showBack: true },
+    form: { title: 'Input Sensus', sub: 'Lengkapi data pemeriksaan unit', showBack: true },
+    export: { title: 'Preview Ekspor', sub: 'Laporan sensus & dokumentasi foto', showBack: true },
+    profile: { title: 'Profil & Pengaturan', sub: 'Konfigurasi petugas & koneksi database', showBack: true }
+  };
+
+  const meta = pageMeta[page] || { title: 'Sensus Barak', sub: '', showBack: true };
+  document.getElementById('backBtn').classList.toggle('hidden', !meta.showBack);
+
+  if (page === 'dashboard') {
+    updateGreeting();
+  } else {
+    document.getElementById('headerGreeting').textContent = 'SISTEM SENSUS BARAK';
+    document.getElementById('headerTitle').textContent = meta.title;
+    document.getElementById('headerSub').textContent = meta.sub;
+  }
+
+  if (page === 'units') renderUnits();
+  if (page === 'export') renderExport();
+  if (page === 'profile') loadProfileUI();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function setSyncStatus(status, title, subtitle) {
+  const dot = document.getElementById('syncDot');
+  dot.className = 'dot ' + (status === 'ok' ? 'ok' : status === 'err' ? 'err' : '');
+  document.getElementById('syncTitle').textContent = title;
+  document.getElementById('syncSubtitle').textContent = subtitle;
+}
+
+async function loadData(showNotify = false) {
+  const url = getWebAppUrl();
+  if (!url) {
+    state.records = [...DEMO_RECORDS];
+    setSyncStatus('err', 'Mode Demo', 'Isi Web App URL di Profil');
+    renderAll();
+    if (showNotify) showToast('Mode demo aktif. Isi Web App URL di menu Profil.');
+    return;
+  }
+
+  setSyncStatus('', 'Menyinkronkan...', 'Memuat Google Sheets');
+  try {
+    const res = await fetch(`${url}?action=getData&t=${Date.now()}`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Gagal memuat data');
+
+    state.records = data.records || [];
+    if (data.spreadsheetUrl) state.spreadsheetUrl = data.spreadsheetUrl;
+    if (data.photoFolderUrl) state.photoFolderUrl = data.photoFolderUrl;
+
+    setSyncStatus('ok', 'Terhubung', `${state.records.length} unit tersinkron`);
+    renderAll();
+    updateDbLinks();
+    if (showNotify) showToast('Data berhasil diperbarui dari Google Sheets.');
+  } catch (err) {
+    setSyncStatus('err', 'Gagal Terhubung', 'Periksa Web App URL');
+    showToast('Gagal memuat data: ' + err.message);
+    if (!state.records.length) {
+      state.records = [...DEMO_RECORDS];
+      renderAll();
+    }
+  }
+}
+
+function renderAll() {
+  renderDashboard();
+  renderUnits();
+  renderExport();
+}
+
+function renderDashboard() {
+  const records = state.records;
+  const ada = records.filter(r => r.status === 'Ada').length;
+  const kosong = records.filter(r => r.status === 'Kosong').length;
+  const rusak = records.filter(r => r.status === 'Rusak').length;
+  const pending = records.filter(r => !r.checklistLengkap).length;
+
+  document.getElementById('totalCount').textContent = records.length;
+  document.getElementById('adaCount').textContent = ada;
+  document.getElementById('kosongCount').textContent = kosong;
+  document.getElementById('rusakCount').textContent = rusak;
+  document.getElementById('pendingCount').textContent = `${pending} Unit`;
+
+  const recent = [...records].reverse().slice(0, 4);
+  const recentEl = document.getElementById('recentList');
+  recentEl.innerHTML = recent.length
+    ? recent.map(unitCardHtml).join('')
+    : '<div class="empty-state">Belum ada data sensus. Tekan "+ Input Sensus" untuk memulai.</div>';
+}
+
+function filterUnitsAndGo(filter) {
+  state.unitFilter = filter;
+  document.querySelectorAll('#filterPills .chip').forEach(c => {
+    c.classList.toggle('active', c.dataset.filter === filter);
+  });
+  go('units');
+}
+
+function renderUnits() {
+  const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+  const f = state.unitFilter;
+
+  const filtered = state.records.filter(r => {
+    const matchFilter = !f
+      ? true
+      : f === 'BELUM_LENGKAP'
+        ? !r.checklistLengkap
+        : r.status === f;
+    const text = `${r.houseNo} ${r.block || ''} ${r.occupant || ''}`.toLowerCase();
+    return matchFilter && text.includes(q);
+  });
+
+  const el = document.getElementById('unitList');
+  el.innerHTML = filtered.length
+    ? filtered.map(unitCardHtml).join('')
+    : '<div class="card empty-state">Tidak ada unit barak yang cocok dengan filter.</div>';
+}
+
+function unitCardHtml(r) {
+  const thumb = (r.photoItems && r.photoItems[0])
+    ? `<img src="${escAttr(r.photoItems[0].thumbUrl)}" alt="Foto No. ${escAttr(r.houseNo)}" loading="lazy">`
+    : '🏠';
+  const sub = [r.block || 'Barak', r.occupant || 'Belum ada penghuni', `Checklist ${r.checklistCount}/5`].join(' • ');
+  return `
+    <div class="unit-card" onclick="editUnit('${escAttr(r.houseNo)}')">
+      <div class="unit-thumb">${thumb}</div>
+      <div class="unit-info">
+        <strong>No. ${esc(r.houseNo)}</strong>
+        <small>${esc(sub)}</small>
+      </div>
+      <span class="pill ${escAttr(r.status)}">${esc(r.status)}</span>
+      <span class="chevron">›</span>
+    </div>
+  `;
+}
+
+// WIZARD & FORM
+function startNewCensus(step = 1) {
+  resetForm();
+  go('form');
+  goStep(step);
+}
+
+function editUnit(houseNo) {
+  const r = state.records.find(item => item.houseNo === houseNo);
+  if (!r) return;
+
+  resetForm();
+  document.getElementById('houseNo').value = r.houseNo || '';
+  document.getElementById('blockName').value = r.block || '';
+  document.getElementById('occupant').value = r.occupant || '';
+  document.getElementById('notes').value = r.notes || '';
+
+  const statusRadio = document.querySelector(`input[name="status"][value="${r.status}"]`);
+  if (statusRadio) statusRadio.checked = true;
+
+  const chk = r.checklist || {};
+  document.getElementById('chkSocket').checked = !!chk.socket;
+  document.getElementById('chkLamp').checked = !!chk.lamp;
+  document.getElementById('chkGas').checked = !!chk.gas;
+  document.getElementById('chkElectronic').checked = !!chk.electronic;
+  document.getElementById('chkLocked').checked = !!chk.locked;
+
+  state.existingPhotos = (r.photoItems || []).slice(0, 5);
+  renderPhotoPreviews();
+
+  go('form');
+  goStep(1);
+}
+
+function resetForm() {
+  document.getElementById('houseNo').value = '';
+  document.getElementById('blockName').value = '';
+  document.getElementById('occupant').value = '';
+  document.getElementById('notes').value = '';
+  document.querySelector('input[name="status"][value="Ada"]').checked = true;
+  ['chkSocket', 'chkLamp', 'chkGas', 'chkElectronic', 'chkLocked'].forEach(id => {
+    document.getElementById(id).checked = false;
+  });
+  state.newPhotos = [];
+  state.existingPhotos = [];
+  document.getElementById('photoInput').value = '';
+  renderPhotoPreviews();
+}
+
+function goStep(step) {
+  if (step > 1 && !document.getElementById('houseNo').value.trim()) {
+    showToast('Nomor Rumah / Pintu wajib diisi terlebih dahulu.');
+    document.getElementById('houseNo').focus();
+    step = 1;
+  }
+
+  state.currentStep = step;
+  document.querySelectorAll('.wizard-pane').forEach((pane, idx) => {
+    pane.classList.toggle('active', idx + 1 === step);
+  });
+  document.querySelectorAll('.step-pill').forEach((pill, idx) => {
+    pill.classList.toggle('active', idx + 1 === step);
+  });
+
+  if (step === 4) renderSummary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// IMAGE COMPRESSION & PREVIEW
+async function handlePhotos(event) {
+  const files = Array.from(event.target.files || []);
+  const totalCount = state.existingPhotos.length + state.newPhotos.length;
+  const available = Math.max(0, 5 - totalCount);
+
+  if (available === 0) {
+    showToast('Maksimal 5 foto per unit.');
+    event.target.value = '';
+    return;
+  }
+
+  for (const file of files.slice(0, available)) {
+    if (!file.type.startsWith('image/')) continue;
+    const compressed = await compressImage(file, 1280, 0.78);
+    state.newPhotos.push({ name: file.name, dataUrl: compressed });
+  }
+
+  event.target.value = '';
+  renderPhotoPreviews();
+}
+
+function compressImage(file, maxSize, quality) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxSize || height > maxSize) {
+          if (width > height) {
+            height = Math.round(height * (maxSize / width));
+            width = maxSize;
+          } else {
+            width = Math.round(width * (maxSize / height));
+            height = maxSize;
+          }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderPhotoPreviews() {
+  const total = state.existingPhotos.length + state.newPhotos.length;
+  document.getElementById('photoCounter').textContent = `${total} / 5 Foto`;
+
+  const existingHtml = state.existingPhotos.map((p, i) => `
+    <div class="photo-thumb">
+      <img src="${escAttr(p.thumbUrl)}" alt="Foto tersimpan">
+      <button class="photo-remove" onclick="removeExistingPhoto(${i})" title="Hapus foto">×</button>
+    </div>
+  `).join('');
+
+  const newHtml = state.newPhotos.map((p, i) => `
+    <div class="photo-thumb">
+      <img src="${p.dataUrl}" alt="${escAttr(p.name)}">
+      <button class="photo-remove" onclick="removeNewPhoto(${i})" title="Hapus foto">×</button>
+    </div>
+  `).join('');
+
+  document.getElementById('photoPreviewGrid').innerHTML = existingHtml + newHtml;
+}
+
+function removeExistingPhoto(idx) {
+  state.existingPhotos.splice(idx, 1);
+  renderPhotoPreviews();
+}
+
+function removeNewPhoto(idx) {
+  state.newPhotos.splice(idx, 1);
+  renderPhotoPreviews();
+}
+
+function collectFormPayload() {
+  const checklist = {
+    socket: document.getElementById('chkSocket').checked,
+    lamp: document.getElementById('chkLamp').checked,
+    gas: document.getElementById('chkGas').checked,
+    electronic: document.getElementById('chkElectronic').checked,
+    locked: document.getElementById('chkLocked').checked
+  };
+
+  return {
+    houseNo: document.getElementById('houseNo').value.trim(),
+    block: document.getElementById('blockName').value.trim(),
+    occupant: document.getElementById('occupant').value.trim(),
+    status: document.querySelector('input[name="status"]:checked').value,
+    notes: document.getElementById('notes').value.trim(),
+    checklist,
+    existingPhotos: state.existingPhotos.map(p => p.url),
+    photos: state.newPhotos
+  };
+}
+
+function renderSummary() {
+  const p = collectFormPayload();
+  const checkCount = Object.values(p.checklist).filter(Boolean).length;
+  const totalPhotos = state.existingPhotos.length + state.newPhotos.length;
+  const firstThumb = state.existingPhotos[0]?.thumbUrl || state.newPhotos[0]?.dataUrl || '';
+
+  const thumbPreview = firstThumb ? `<img src="${escAttr(firstThumb)}" alt="Preview">` : '🏠';
+  const allThumbs = [
+    ...state.existingPhotos.map(x => `<img src="${escAttr(x.thumbUrl)}" alt="Foto">`),
+    ...state.newPhotos.map(x => `<img src="${x.dataUrl}" alt="Foto">`)
+  ].join('');
+
+  document.getElementById('summaryContent').innerHTML = `
+    <div class="summary-header">
+      <div class="unit-thumb">${thumbPreview}</div>
+      <div class="unit-info">
+        <strong>No. ${esc(p.houseNo)}</strong>
+        <small>${esc(p.block || 'Unit Barak')}</small>
+      </div>
+      <span class="pill ${escAttr(p.status)}">${esc(p.status)}</span>
+    </div>
+
+    <div class="summary-row">
+      <span>👤</span>
+      <div><strong>Data Penghuni</strong>${esc(p.occupant || '-')}</div>
+    </div>
+    <div class="summary-row">
+      <span>✅</span>
+      <div><strong>Checklist Keamanan</strong>${checkCount} / 5 ${checkCount === 5 ? 'Lengkap' : 'Belum Lengkap'}</div>
+    </div>
+    <div class="summary-row">
+      <span>📝</span>
+      <div><strong>Catatan Khusus</strong>${esc(p.notes || '-')}</div>
+    </div>
+    <div class="summary-row">
+      <span>🖼️</span>
+      <div>
+        <strong>Foto Dokumentasi</strong>${totalPhotos} Foto
+        ${allThumbs ? `<div class="table-photos" style="margin-top:8px">${allThumbs}</div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+async function submitCensus() {
+  const payload = collectFormPayload();
+  if (!payload.houseNo) {
+    showToast('Nomor rumah/pintu wajib diisi.');
+    goStep(1);
+    return;
+  }
+
+  const url = getWebAppUrl();
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = 'Mengirim...';
+
+  if (!url) {
+    // Mode demo lokal jika backend belum dihubungkan
+    const checkCount = Object.values(payload.checklist).filter(Boolean).length;
+    const demoItem = {
+      ...payload,
+      checklistCount: checkCount,
+      checklistLengkap: checkCount === 5,
+      photoItems: state.newPhotos.map(p => ({ url: p.dataUrl, thumbUrl: p.dataUrl }))
+    };
+    const idx = state.records.findIndex(r => r.houseNo === payload.houseNo);
+    if (idx >= 0) state.records[idx] = demoItem;
+    else state.records.push(demoItem);
+
+    btn.disabled = false;
+    btn.textContent = 'Kirim Data →';
+    renderAll();
+    showToast('Tersimpan di Mode Demo. Hubungkan Web App URL untuk simpan ke Sheets & Drive.');
+    resetForm();
+    go('dashboard');
+    return;
+  }
+
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'saveCensus', payload })
+    });
+    const result = await res.json();
+    if (!result.success) throw new Error(result.message || 'Gagal menyimpan data');
+
+    showToast(result.message || 'Data sensus berhasil disimpan!');
+    resetForm();
+    await loadData();
+    go('dashboard');
+  } catch (err) {
+    showToast('Gagal mengirim: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Kirim Data →';
+  }
+}
+
+// EXPORT
+function renderExport() {
+  const sorted = [...state.records].sort((a, b) =>
+    String(a.houseNo).localeCompare(String(b.houseNo), undefined, { numeric: true })
+  );
+  document.getElementById('exportTotalBadge').textContent = `${sorted.length} Unit`;
+
+  const wrap = document.getElementById('exportTableWrap');
+  if (!sorted.length) {
+    wrap.innerHTML = '<div class="empty-state">Belum ada data untuk diekspor.</div>';
+    return;
+  }
+
+  wrap.innerHTML = `
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>NO</th>
+          <th>NAMA / NO. PINTU</th>
+          <th>STATUS PENGHUNI</th>
+          <th>CHECKLIST KEAMANAN &amp; KETERANGAN</th>
+          <th>DOKUMENTASI FOTO (MULTI-FOTO)</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${sorted.map((r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td>
+              <strong>${esc(r.occupant || '-')}</strong><br>
+              <small>(${esc(r.houseNo)})${r.block ? ' · ' + esc(r.block) : ''}</small>
+            </td>
+            <td><span class="pill ${escAttr(r.status)}">${esc(r.status)}</span></td>
+            <td>
+              <strong>${r.checklistCount}/5 ${r.checklistLengkap ? 'Lengkap' : 'Ada Catatan'}</strong><br>
+              <small>${esc(r.notes || '-')}</small>
+            </td>
+            <td>
+              ${(r.photoItems && r.photoItems.length)
+                ? `<div class="table-photos">${r.photoItems.map(p =>
+                    `<a href="${escAttr(p.url)}" target="_blank" rel="noopener"><img src="${escAttr(p.thumbUrl)}" alt="Foto" loading="lazy"></a>`
+                  ).join('')}</div>`
+                : '<small>-</small>'}
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+  `;
+}
+
+function exportExcel() {
+  if (!state.records.length) {
+    showToast('Belum ada data untuk diekspor.');
+    return;
+  }
+
+  const head = [
+    'NO', 'NO. PINTU', 'BLOK', 'NAMA PENGHUNI', 'STATUS PENGHUNI',
+    'STOP KONTAK DICABUT', 'LAMPU MATI', 'KOMPOR GAS MATI',
+    'ELEKTRONIK MATI', 'RUMAH TERKUNCI', 'CATATAN KHUSUS', 'LINK FOTO GOOGLE DRIVE'
+  ];
+
+  const sorted = [...state.records].sort((a, b) =>
+    String(a.houseNo).localeCompare(String(b.houseNo), undefined, { numeric: true })
+  );
+
+  const rows = sorted.map((r, i) => [
+    i + 1,
+    r.houseNo,
+    r.block || '',
+    r.occupant || '',
+    r.status,
+    r.checklist?.socket ? 'Ya' : 'Tidak',
+    r.checklist?.lamp ? 'Ya' : 'Tidak',
+    r.checklist?.gas ? 'Ya' : 'Tidak',
+    r.checklist?.electronic ? 'Ya' : 'Tidak',
+    r.checklist?.locked ? 'Ya' : 'Tidak',
+    r.notes || '',
+    (r.photos || []).join(' | ')
+  ]);
+
+  const csv = [head, ...rows]
+    .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))
+    .join('\r\n');
+
+  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('File Excel (.csv) berhasil diunduh.');
+}
+
+// PROFILE & SETTINGS
+function loadProfileUI() {
+  const officer = getOfficerProfile();
+  document.getElementById('cfgOfficerName').value = officer.name;
+  document.getElementById('cfgOfficerRole').value = officer.role;
+  document.getElementById('cfgWebAppUrl').value = getWebAppUrl();
+  updateDbLinks();
+}
+
+function updateDbLinks() {
+  const sheetLink = document.getElementById('sheetLink');
+  const driveLink = document.getElementById('driveLink');
+  if (state.spreadsheetUrl) sheetLink.href = state.spreadsheetUrl;
+  if (state.photoFolderUrl) {
+    driveLink.href = state.photoFolderUrl;
+    driveLink.classList.remove('hidden');
+  }
+}
+
+function saveSettings() {
+  const name = document.getElementById('cfgOfficerName').value.trim() || window.APP_CONFIG.DEFAULT_OFFICER_NAME;
+  const role = document.getElementById('cfgOfficerRole').value.trim() || window.APP_CONFIG.DEFAULT_OFFICER_ROLE;
+  const url = document.getElementById('cfgWebAppUrl').value.trim();
+
+  localStorage.setItem(STORAGE_KEYS.OFFICER_NAME, name);
+  localStorage.setItem(STORAGE_KEYS.OFFICER_ROLE, role);
+  if (url) localStorage.setItem(STORAGE_KEYS.WEB_APP_URL, url);
+  else localStorage.removeItem(STORAGE_KEYS.WEB_APP_URL);
+
+  updateGreeting();
+  showToast('Pengaturan disimpan.');
+  loadData();
+}
+
+async function testConnection() {
+  const url = document.getElementById('cfgWebAppUrl').value.trim();
+  if (!url) {
+    showToast('Masukkan Web App URL terlebih dahulu.');
+    return;
+  }
+
+  try {
+    const res = await fetch(`${url}?action=ping&t=${Date.now()}`);
+    const data = await res.json();
+    if (!data.success) throw new Error(data.message || 'Gagal ping');
+    if (data.spreadsheetUrl) state.spreadsheetUrl = data.spreadsheetUrl;
+    if (data.photoFolderUrl) state.photoFolderUrl = data.photoFolderUrl;
+    updateDbLinks();
+    showToast('✅ ' + (data.message || 'Koneksi berhasil!'));
+  } catch (err) {
+    showToast('❌ Koneksi gagal: ' + err.message);
+  }
+}
+
+// UTILS
+function showToast(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.remove('hidden');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+}
+
+function esc(v) {
+  return String(v ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[c]));
+}
+
+function escAttr(v) {
+  return esc(v).replace(/`/g, '&#96;');
+}

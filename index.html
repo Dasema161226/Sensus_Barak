@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1e40af">
+  <title>Sensus Barak Karyawan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- SPLASH / WELCOME SCREEN -->
+  <section id="splashScreen" class="splash-screen">
+    <div class="splash-card">
+      <div class="splash-top">
+        <div class="logo-badge" aria-hidden="true">
+          <svg viewBox="0 0 48 48" fill="none">
+            <path d="M8 22L24 9L40 22V39C40 40.6569 38.6569 42 37 42H11C9.34315 42 8 40.6569 8 39V22Z" fill="#1D4ED8"/>
+            <path d="M6 23L24 8L42 23" stroke="#1E3A8A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="33" cy="31" r="9" fill="#10B981" stroke="#FFFFFF" stroke-width="2.5"/>
+            <path d="M29.5 31L32 33.5L36.5 28.5" stroke="#FFFFFF" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <h1>Sensus Barak<br>Karyawan</h1>
+        <p>Pendataan unit barak secara cepat, akurat dan terpercaya</p>
+      </div>
+
+      <div class="splash-illustration" aria-hidden="true">
+        <svg viewBox="0 0 320 190" fill="none">
+          <rect x="0" y="138" width="320" height="52" rx="18" fill="#DBEAFE"/>
+          <path d="M125 65L205 38L298 60V145H125V65Z" fill="#F8FAFC" stroke="#94A3B8" stroke-width="2"/>
+          <path d="M118 66L205 34L306 58L298 68L205 46L124 74L118 66Z" fill="#B45309"/>
+          <rect x="145" y="84" width="24" height="32" rx="3" fill="#BAE6FD" stroke="#64748B" stroke-width="1.5"/>
+          <rect x="182" y="84" width="24" height="32" rx="3" fill="#BAE6FD" stroke="#64748B" stroke-width="1.5"/>
+          <rect x="219" y="84" width="24" height="32" rx="3" fill="#BAE6FD" stroke="#64748B" stroke-width="1.5"/>
+          <rect x="256" y="84" width="24" height="32" rx="3" fill="#BAE6FD" stroke="#64748B" stroke-width="1.5"/>
+          <!-- Petugas -->
+          <circle cx="88" cy="72" r="18" fill="#FDBA74"/>
+          <path d="M70 67C72 55 82 49 95 51C103 52 108 58 109 64L70 67Z" fill="#1E3A8A"/>
+          <path d="M104 63H118" stroke="#1E3A8A" stroke-width="4" stroke-linecap="round"/>
+          <path d="M56 150C58 110 72 95 88 95C105 95 118 110 120 150H56Z" fill="#1D4ED8"/>
+          <rect x="67" y="114" width="42" height="22" rx="5" fill="#1E3A8A"/>
+          <text x="88" y="124" text-anchor="middle" fill="#FFFFFF" font-size="6.5" font-weight="800">PETUGAS</text>
+          <text x="88" y="132" text-anchor="middle" fill="#FFFFFF" font-size="6.5" font-weight="800">SENSUS</text>
+          <!-- Clipboard -->
+          <rect x="115" y="96" width="46" height="58" rx="6" fill="#334155"/>
+          <rect x="119" y="102" width="38" height="48" rx="3" fill="#FFFFFF"/>
+          <rect x="124" y="108" width="9" height="9" rx="2" fill="#2563EB"/>
+          <rect x="136" y="110" width="16" height="4" rx="2" fill="#CBD5E1"/>
+          <rect x="124" y="122" width="9" height="9" rx="2" fill="#10B981"/>
+          <rect x="136" y="124" width="16" height="4" rx="2" fill="#CBD5E1"/>
+          <rect x="124" y="136" width="9" height="9" rx="2" fill="#2563EB"/>
+          <rect x="136" y="138" width="16" height="4" rx="2" fill="#CBD5E1"/>
+        </svg>
+      </div>
+
+      <div class="splash-actions">
+        <button id="enterAppBtn" class="btn btn-primary btn-lg btn-full">
+          <span>Masuk</span>
+          <span aria-hidden="true">→</span>
+        </button>
+        <p class="splash-org">Dinas Pengelolaan Aset &amp; SDM</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="app-shell hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5z"/>
+          </svg>
+        </div>
+        <div>
+          <strong>Sensus Barak</strong>
+          <small>Manajemen Hunian</small>
+        </div>
+      </div>
+
+      <div class="nav-group">
+        <div class="nav-label">MENU UTAMA</div>
+        <nav class="side-nav">
+          <button class="nav-item active" data-page="dashboard"><span class="ico">🏠</span>Beranda</button>
+          <button class="nav-item" data-page="units"><span class="ico">🏘️</span>Unit Barak</button>
+          <button class="nav-item" data-page="form"><span class="ico">📝</span>Input Sensus</button>
+          <button class="nav-item" data-page="export"><span class="ico">📊</span>Laporan</button>
+          <button class="nav-item" data-page="profile"><span class="ico">👤</span>Profil</button>
+        </nav>
+      </div>
+
+      <div class="side-status" id="sideSyncBox">
+        <span class="dot" id="syncDot"></span>
+        <div>
+          <strong id="syncTitle">Menghubungkan...</strong>
+          <small id="syncSubtitle">Google Sheets &amp; Drive</small>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <!-- TOP BAR -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="backBtn" class="icon-btn hidden" aria-label="Kembali">←</button>
+          <div>
+            <div class="eyebrow" id="headerGreeting">Selamat Pagi,</div>
+            <h1 id="headerTitle">Budi Santoso 👋</h1>
+            <small class="header-sub" id="headerSub">Petugas Sensus Barak</small>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="icon-btn" id="refreshBtn" title="Muat Ulang Data" aria-label="Muat Ulang Data">🔄</button>
+          <button class="avatar-btn" data-page="profile" title="Profil & Pengaturan">
+            <span id="officerInitials">BS</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- PAGE: BERANDA -->
+      <section id="page-dashboard" class="page active">
+        <div class="section-label">Ringkasan Data</div>
+        <div class="stats-grid">
+          <div class="stat-card" onclick="filterUnitsAndGo('')">
+            <div class="stat-icon blue">🏠</div>
+            <div class="stat-meta">
+              <small>Total Rumah</small>
+              <strong id="totalCount">0</strong>
+            </div>
+          </div>
+          <div class="stat-card" onclick="filterUnitsAndGo('Ada')">
+            <div class="stat-icon green">🏡</div>
+            <div class="stat-meta">
+              <small>Ada</small>
+              <strong id="adaCount">0</strong>
+            </div>
+          </div>
+          <div class="stat-card" onclick="filterUnitsAndGo('Kosong')">
+            <div class="stat-icon slate">🏚️</div>
+            <div class="stat-meta">
+              <small>Kosong</small>
+              <strong id="kosongCount">0</strong>
+            </div>
+          </div>
+          <div class="stat-card" onclick="filterUnitsAndGo('Rusak')">
+            <div class="stat-icon red">🔧</div>
+            <div class="stat-meta">
+              <small>Rusak</small>
+              <strong id="rusakCount">0</strong>
+            </div>
+          </div>
+        </div>
+
+        <button class="pending-banner" onclick="filterUnitsAndGo('BELUM_LENGKAP')">
+          <div class="pending-left">
+            <div class="pending-icon">✓</div>
+            <div>
+              <small>Checklist Belum Selesai</small>
+              <strong id="pendingCount">0 Unit</strong>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </button>
+
+        <button class="btn btn-primary btn-lg btn-full cta-input" onclick="startNewCensus()">
+          ＋ Input Sensus
+        </button>
+
+        <div class="section-label" style="margin-top:20px">Menu Cepat</div>
+        <div class="quick-grid">
+          <button class="quick-tile" onclick="go('units')">
+            <span class="quick-ico blue">📋</span>
+            <span>Daftar Unit</span>
+          </button>
+          <button class="quick-tile" onclick="startNewCensus(2)">
+            <span class="quick-ico teal">🛡️</span>
+            <span>Checklist Keamanan</span>
+          </button>
+          <button class="quick-tile" onclick="go('export')">
+            <span class="quick-ico green">📄</span>
+            <span>Laporan</span>
+          </button>
+          <button class="quick-tile" onclick="go('profile')">
+            <span class="quick-ico slate">⚙️</span>
+            <span>Pengaturan</span>
+          </button>
+        </div>
+
+        <div class="card" style="margin-top:20px">
+          <div class="card-head">
+            <div>
+              <h3>Aktivitas Sensus Terbaru</h3>
+              <p>Unit yang terakhir diperbarui</p>
+            </div>
+            <button class="btn btn-soft btn-sm" onclick="go('units')">Lihat Semua</button>
+          </div>
+          <div id="recentList" class="unit-list-compact">
+            <div class="empty-state">Memuat data sensus...</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: DAFTAR UNIT BARAK -->
+      <section id="page-units" class="page">
+        <div class="search-row">
+          <div class="search-box">
+            <span class="search-ico">🔍</span>
+            <input id="searchInput" type="search" placeholder="Cari nomor pintu atau nama..." oninput="renderUnits()">
+          </div>
+          <button class="icon-btn" onclick="startNewCensus()" title="Tambah Unit Baru">＋</button>
+        </div>
+
+        <div class="filter-pills" id="filterPills">
+          <button class="chip active" data-filter="">Semua</button>
+          <button class="chip" data-filter="Ada">Ada</button>
+          <button class="chip" data-filter="Kosong">Kosong</button>
+          <button class="chip" data-filter="Rusak">Rusak</button>
+          <button class="chip" data-filter="BELUM_LENGKAP">Belum Lengkap</button>
+        </div>
+
+        <div id="unitList" class="unit-cards"></div>
+      </section>
+
+      <!-- PAGE: INPUT SENSUS (4-STEP WIZARD) -->
+      <section id="page-form" class="page">
+        <div class="wizard-steps">
+          <button class="step-pill active" data-step="1" onclick="goStep(1)"><span>1</span>Data Unit</button>
+          <button class="step-pill" data-step="2" onclick="goStep(2)"><span>2</span>Checklist</button>
+          <button class="step-pill" data-step="3" onclick="goStep(3)"><span>3</span>Foto</button>
+          <button class="step-pill" data-step="4" onclick="goStep(4)"><span>4</span>Ringkasan</button>
+        </div>
+
+        <!-- STEP 1: INPUT DATA SENSUS -->
+        <div id="step-1" class="wizard-pane active">
+          <div class="card form-card">
+            <div class="form-hero">
+              <div class="mini-badge">🏠</div>
+              <h2>Input Data Sensus</h2>
+              <p>Lengkapi data unit barak berikut</p>
+            </div>
+
+            <div class="field-row">
+              <div class="field">
+                <label for="houseNo">Nomor Rumah / Pintu *</label>
+                <div class="input-icon">
+                  <span>🏠</span>
+                  <input id="houseNo" type="text" placeholder="Contoh: 003">
+                </div>
+              </div>
+              <div class="field">
+                <label for="blockName">Blok</label>
+                <div class="input-icon">
+                  <span>📍</span>
+                  <input id="blockName" type="text" placeholder="Contoh: Blok A">
+                </div>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="occupant">Nama Penghuni</label>
+              <div class="input-icon">
+                <span>👤</span>
+                <input id="occupant" type="text" placeholder="Masukkan nama penghuni">
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Status Penghuni *</label>
+              <div class="status-selector">
+                <label class="status-option">
+                  <input type="radio" name="status" value="Ada" checked>
+                  <div class="status-box ada">
+                    <span class="s-ico">🏠</span>
+                    <span>Ada</span>
+                  </div>
+                </label>
+                <label class="status-option">
+                  <input type="radio" name="status" value="Kosong">
+                  <div class="status-box kosong">
+                    <span class="s-ico">🏚️</span>
+                    <span>Kosong</span>
+                  </div>
+                </label>
+                <label class="status-option">
+                  <input type="radio" name="status" value="Rusak">
+                  <div class="status-box rusak">
+                    <span class="s-ico">🔧</span>
+                    <span>Rusak</span>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <button class="btn btn-primary btn-lg btn-full" onclick="goStep(2)">Lanjutkan →</button>
+          </div>
+        </div>
+
+        <!-- STEP 2: CHECKLIST KEAMANAN -->
+        <div id="step-2" class="wizard-pane">
+          <div class="card form-card">
+            <div class="info-banner">
+              <span class="info-shield">🛡️</span>
+              <span>Pastikan kondisi keamanan unit barak sesuai standar</span>
+            </div>
+
+            <div class="checklist-group">
+              <label class="check-item"><input type="checkbox" id="chkSocket"><span>Stop kontak dicabut</span></label>
+              <label class="check-item"><input type="checkbox" id="chkLamp"><span>Kondisi lampu mati</span></label>
+              <label class="check-item"><input type="checkbox" id="chkGas"><span>Kompor gas kondisi mati</span></label>
+              <label class="check-item"><input type="checkbox" id="chkElectronic"><span>Elektronik kondisi mati</span></label>
+              <label class="check-item"><input type="checkbox" id="chkLocked"><span>Rumah terkunci aman</span></label>
+            </div>
+
+            <div class="field" style="margin-top:16px">
+              <label for="notes">Catatan khusus...</label>
+              <textarea id="notes" placeholder="Tulis catatan jika ada temuan khusus..."></textarea>
+            </div>
+
+            <div class="wizard-nav">
+              <button class="btn btn-ghost" onclick="goStep(1)">← Kembali</button>
+              <button class="btn btn-primary btn-lg" onclick="goStep(3)">Simpan Checklist</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: DOKUMENTASI FOTO -->
+        <div id="step-3" class="wizard-pane">
+          <div class="card form-card">
+            <p class="step-sub">Ambil foto kondisi unit barak</p>
+
+            <label class="upload-zone">
+              <input id="photoInput" type="file" accept="image/*" capture="environment" multiple onchange="handlePhotos(event)">
+              <span class="upload-ico">📷</span>
+              <strong>Ambil Foto</strong>
+              <small>(Maks. 5 Foto)</small>
+            </label>
+
+            <div class="preview-head">
+              <strong>Preview Foto</strong>
+              <span id="photoCounter">0 / 5 Foto</span>
+            </div>
+            <div id="photoPreviewGrid" class="photo-grid"></div>
+
+            <div class="wizard-nav" style="margin-top:18px">
+              <button class="btn btn-ghost" onclick="goStep(2)">← Kembali</button>
+              <button class="btn btn-primary btn-lg" onclick="goStep(4)">Simpan Foto</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: RINGKASAN & KIRIM -->
+        <div id="step-4" class="wizard-pane">
+          <div class="card form-card">
+            <div id="summaryContent"></div>
+
+            <div class="info-banner muted" style="margin-top:14px">
+              <span class="info-circle">i</span>
+              <span>Pastikan semua data sudah benar sebelum mengirim.</span>
+            </div>
+
+            <div class="wizard-nav" style="margin-top:16px">
+              <button class="btn btn-ghost" onclick="goStep(3)">← Kembali</button>
+              <button id="submitBtn" class="btn btn-primary btn-lg" onclick="submitCensus()">Kirim Data →</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: LAPORAN & PREVIEW EKSPOR -->
+      <section id="page-export" class="page">
+        <div class="card">
+          <div class="card-head no-print">
+            <div>
+              <h3>Preview Ekspor</h3>
+              <p>Data sensus lengkap beserta dokumentasi foto</p>
+            </div>
+            <span class="badge-count" id="exportTotalBadge">0 Unit</span>
+          </div>
+
+          <div id="exportTableWrap" class="table-wrap"></div>
+
+          <div class="export-actions no-print">
+            <button class="btn btn-pdf" onclick="window.print()">
+              <span>📄</span> Export PDF
+            </button>
+            <button class="btn btn-excel" onclick="exportExcel()">
+              <span>📊</span> Export Excel
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGE: PROFIL & PENGATURAN -->
+      <section id="page-profile" class="page">
+        <div class="card form-card">
+          <div class="card-head">
+            <div>
+              <h3>Profil Petugas</h3>
+              <p>Identitas petugas yang tampil di beranda</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgOfficerName">Nama Petugas</label>
+            <input id="cfgOfficerName" type="text" placeholder="Contoh: Budi Santoso">
+          </div>
+          <div class="field">
+            <label for="cfgOfficerRole">Jabatan / Unit</label>
+            <input id="cfgOfficerRole" type="text" placeholder="Contoh: Petugas Sensus Barak">
+          </div>
+
+          <hr class="divider">
+
+          <div class="card-head">
+            <div>
+              <h3>Koneksi Database (Google Apps Script)</h3>
+              <p>Menghubungkan GitHub Pages ke Google Sheets &amp; Google Drive</p>
+            </div>
+          </div>
+          <div class="field">
+            <label for="cfgWebAppUrl">Web App URL (akhiran /exec)</label>
+            <input id="cfgWebAppUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+            <small class="help-text">
+              Script ID: <code>1O-izobDlZhqGvO6mvKm3DbqQEhOWOZbJsqZI5x1bThGzJtOvL07Ow-q4</code>
+            </small>
+          </div>
+
+          <div class="profile-actions">
+            <button class="btn btn-soft" onclick="testConnection()">🔌 Tes Koneksi</button>
+            <button class="btn btn-primary" onclick="saveSettings()">💾 Simpan Pengaturan</button>
+          </div>
+
+          <div class="db-links">
+            <a id="sheetLink" href="https://docs.google.com/spreadsheets/d/1bjqXiZLDWsLl-QIBfkFWykoGztrWUncYvccb8h8eD0w/edit" target="_blank" rel="noopener">
+              📗 Buka Google Spreadsheet
+            </a>
+            <a id="driveLink" href="https://drive.google.com" target="_blank" rel="noopener" class="hidden">
+              📁 Buka Folder Foto Google Drive
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MOBILE BOTTOM NAVIGATION -->
+    <nav class="mobile-nav no-print">
+      <button class="nav-item active" data-page="dashboard"><span>🏠</span>Beranda</button>
+      <button class="nav-item" data-page="units"><span>🏘️</span>Unit</button>
+      <button class="nav-item" data-page="export"><span>📊</span>Laporan</button>
+      <button class="nav-item" data-page="profile"><span>👤</span>Profil</button>
+    </nav>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
