@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sensus-barak-v1';
+const CACHE_NAME = 'sensus-barak-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,8 @@ const CORE_ASSETS = [
   './app.js',
   './config.js',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './logo.png'
 ];
 
 self.addEventListener('install', event => {

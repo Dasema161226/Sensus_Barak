@@ -1058,6 +1058,17 @@ function exportExcel() {
       </style>
     </head>
     <body>
+      <table style="margin-bottom:10px;border:0;">
+        <tr>
+          <td style="border:0;width:64px;vertical-align:middle;padding:4px;">
+            <img src="https://dasema161226.github.io/Sensus_Barak/logo.png" width="56" height="56" alt="Logo">
+          </td>
+          <td colspan="4" style="border:0;vertical-align:middle;padding:4px 8px;">
+            <div style="font-size:15pt;font-weight:bold;color:#0f172a;">PT Sajang Heulang (KP3)</div>
+            <div style="font-size:10pt;color:#64748b;">Sistem Manajemen Pengawasan &amp; Keselamatan Lingkungan</div>
+          </td>
+        </tr>
+      </table>
       <table>
         <colgroup>
           <col style="width:45px">

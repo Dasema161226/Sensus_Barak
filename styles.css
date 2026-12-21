@@ -63,19 +63,21 @@ button {
 }
 
 .logo-badge {
-  width: 66px;
-  height: 66px;
+  width: 78px;
+  height: 78px;
   margin: 0 auto 14px;
-  background: var(--blue-soft);
+  background: #ffffff;
+  border: 1px solid var(--line);
   border-radius: 20px;
   display: grid;
   place-items: center;
-  padding: 10px;
+  padding: 6px;
 }
 
-.logo-badge svg {
+.logo-badge img {
   width: 100%;
   height: 100%;
+  object-fit: contain;
 }
 
 .splash-top h1 {
@@ -139,14 +141,21 @@ button {
 }
 
 .brand-mark {
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 13px;
-  background: linear-gradient(135deg, #2563eb, #173b70);
-  color: var(--white);
+  background: #ffffff;
+  border: 1px solid var(--line);
   display: grid;
   place-items: center;
-  padding: 9px;
+  padding: 4px;
+  flex: none;
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .brand strong {
@@ -982,18 +991,10 @@ button {
   margin-bottom: 16px;
 }
 
-.report-logo-box {
-  width: 50px;
-  height: 50px;
-  border-radius: 13px;
-  background: linear-gradient(135deg, #2563eb, #173b70);
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 16px;
-  letter-spacing: 0.03em;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+.report-logo {
+  width: 62px;
+  height: 62px;
+  object-fit: contain;
   flex: none;
 }
 
