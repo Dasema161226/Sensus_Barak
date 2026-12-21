@@ -1027,6 +1027,11 @@ button {
   margin-top: 16px;
 }
 
+.export-actions-top {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
 /* PROFILE */
 .divider {
   border: 0;

@@ -242,20 +242,11 @@
               <p>Lengkapi data unit barak berikut</p>
             </div>
 
-            <div class="field-row">
-              <div class="field">
-                <label for="houseNo">Nomor Rumah / Pintu *</label>
-                <div class="input-icon">
-                  <span>🏠</span>
-                  <input id="houseNo" type="text" placeholder="Contoh: 003">
-                </div>
-              </div>
-              <div class="field">
-                <label for="blockName">Blok</label>
-                <div class="input-icon">
-                  <span>📍</span>
-                  <input id="blockName" type="text" placeholder="Contoh: Blok A">
-                </div>
+            <div class="field">
+              <label for="houseNo">Nomor Rumah / Pintu *</label>
+              <div class="input-icon">
+                <span>🏠</span>
+                <input id="houseNo" type="text" placeholder="Contoh: A-003" autocapitalize="characters" style="text-transform: uppercase;">
               </div>
             </div>
 
@@ -371,25 +362,25 @@
 
       <!-- PAGE: LAPORAN & PREVIEW EKSPOR -->
       <section id="page-export" class="page">
+        <div class="export-actions export-actions-top no-print">
+          <button class="btn btn-pdf" onclick="window.print()">
+            <span>📄</span> Export PDF
+          </button>
+          <button class="btn btn-excel" onclick="exportExcel()">
+            <span>📊</span> Export Excel
+          </button>
+        </div>
+
         <div class="card">
           <div class="card-head no-print">
             <div>
               <h3>Preview Ekspor</h3>
-              <p>Data sensus lengkap beserta dokumentasi foto</p>
+              <p>Data sensus lengkap (urut berdasarkan Nomor Rumah)</p>
             </div>
             <span class="badge-count" id="exportTotalBadge">0 Unit</span>
           </div>
 
           <div id="exportTableWrap" class="table-wrap"></div>
-
-          <div class="export-actions no-print">
-            <button class="btn btn-pdf" onclick="window.print()">
-              <span>📄</span> Export PDF
-            </button>
-            <button class="btn btn-excel" onclick="exportExcel()">
-              <span>📊</span> Export Excel
-            </button>
-          </div>
         </div>
       </section>
 

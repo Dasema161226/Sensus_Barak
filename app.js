@@ -59,9 +59,32 @@ document.addEventListener('DOMContentLoaded', () => {
   initSplash();
   initNavigation();
   initFilters();
+  initHouseNoInput();
   loadProfileUI();
   updateGreeting();
 });
+
+function initHouseNoInput() {
+  const input = document.getElementById('houseNo');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    const start = input.selectionStart;
+    const end = input.selectionEnd;
+    input.value = input.value.toUpperCase();
+    if (typeof start === 'number' && typeof end === 'number') {
+      input.setSelectionRange(start, end);
+    }
+  });
+}
+
+function sortByHouseNo(list) {
+  return [...list].sort((a, b) =>
+    String(a.houseNo || '').localeCompare(String(b.houseNo || ''), undefined, {
+      numeric: true,
+      sensitivity: 'base'
+    })
+  );
+}
 
 function initSplash() {
   document.getElementById('enterAppBtn').addEventListener('click', () => {
@@ -208,7 +231,7 @@ function renderDashboard() {
   document.getElementById('rusakCount').textContent = rusak;
   document.getElementById('pendingCount').textContent = `${pending} Unit`;
 
-  const recent = [...records].reverse().slice(0, 4);
+  const recent = sortByHouseNo(records).slice(0, 4);
   const recentEl = document.getElementById('recentList');
   recentEl.innerHTML = recent.length
     ? recent.map(unitCardHtml).join('')
@@ -227,15 +250,17 @@ function renderUnits() {
   const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
   const f = state.unitFilter;
 
-  const filtered = state.records.filter(r => {
-    const matchFilter = !f
-      ? true
-      : f === 'BELUM_LENGKAP'
-        ? !r.checklistLengkap
-        : r.status === f;
-    const text = `${r.houseNo} ${r.block || ''} ${r.occupant || ''}`.toLowerCase();
-    return matchFilter && text.includes(q);
-  });
+  const filtered = sortByHouseNo(
+    state.records.filter(r => {
+      const matchFilter = !f
+        ? true
+        : f === 'BELUM_LENGKAP'
+          ? !r.checklistLengkap
+          : r.status === f;
+      const text = `${r.houseNo} ${r.occupant || ''}`.toLowerCase();
+      return matchFilter && text.includes(q);
+    })
+  );
 
   const el = document.getElementById('unitList');
   el.innerHTML = filtered.length
@@ -273,8 +298,7 @@ function editUnit(houseNo) {
   if (!r) return;
 
   resetForm();
-  document.getElementById('houseNo').value = r.houseNo || '';
-  document.getElementById('blockName').value = r.block || '';
+  document.getElementById('houseNo').value = String(r.houseNo || '').toUpperCase();
   document.getElementById('occupant').value = r.occupant || '';
   document.getElementById('notes').value = r.notes || '';
 
@@ -297,7 +321,6 @@ function editUnit(houseNo) {
 
 function resetForm() {
   document.getElementById('houseNo').value = '';
-  document.getElementById('blockName').value = '';
   document.getElementById('occupant').value = '';
   document.getElementById('notes').value = '';
   document.querySelector('input[name="status"][value="Ada"]').checked = true;
@@ -421,8 +444,7 @@ function collectFormPayload() {
   };
 
   return {
-    houseNo: document.getElementById('houseNo').value.trim(),
-    block: document.getElementById('blockName').value.trim(),
+    houseNo: document.getElementById('houseNo').value.trim().toUpperCase(),
     occupant: document.getElementById('occupant').value.trim(),
     status: document.querySelector('input[name="status"]:checked').value,
     notes: document.getElementById('notes').value.trim(),
@@ -556,9 +578,7 @@ function renderExportChecklistHtml(r) {
 
 // EXPORT
 function renderExport() {
-  const sorted = [...state.records].sort((a, b) =>
-    String(a.houseNo).localeCompare(String(b.houseNo), undefined, { numeric: true })
-  );
+  const sorted = sortByHouseNo(state.records);
   document.getElementById('exportTotalBadge').textContent = `${sorted.length} Unit`;
 
   const wrap = document.getElementById('exportTableWrap');
@@ -608,9 +628,7 @@ function exportExcel() {
     return;
   }
 
-  const sorted = [...state.records].sort((a, b) =>
-    String(a.houseNo).localeCompare(String(b.houseNo), undefined, { numeric: true })
-  );
+  const sorted = sortByHouseNo(state.records);
 
   const rowsHtml = sorted.map((r, i) => {
     const chk = r.checklist || {};

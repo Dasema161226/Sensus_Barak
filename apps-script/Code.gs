@@ -207,7 +207,7 @@ function saveCensus(payload) {
   lock.waitLock(30000);
 
   try {
-    const houseNo = String(payload.houseNo).trim();
+    const houseNo = String(payload.houseNo).trim().toUpperCase();
     const safeHouse = houseNo.replace(/[^a-zA-Z0-9_-]/g, '_');
 
     // Pertahankan foto lama yang masih dipilih user (jika mode edit)
