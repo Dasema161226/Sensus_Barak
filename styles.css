@@ -967,14 +967,14 @@ button {
 
 .table-photos {
   display: flex;
-  gap: 5px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
 .table-photos img {
-  width: 54px;
-  height: 40px;
-  border-radius: 6px;
+  width: 116px;
+  height: 86px;
+  border-radius: 8px;
   object-fit: cover;
   border: 1px solid var(--line);
 }
@@ -1126,4 +1126,5 @@ button {
   .main-content { padding: 0; max-width: none; }
   .card { border: 0; box-shadow: none; padding: 0; }
   .data-table { min-width: 0; font-size: 10px; }
+  .table-photos img { width: 115px; height: 86px; }
 }

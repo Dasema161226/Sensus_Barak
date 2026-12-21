@@ -608,47 +608,86 @@ function exportExcel() {
     return;
   }
 
-  const head = [
-    'NO',
-    'NAMA / NO. PINTU',
-    'STATUS PENGHUNI',
-    'CHECKLIST KEAMANAN & KETERANGAN',
-    'DOKUMENTASI FOTO (MULTI-FOTO)'
-  ];
-
   const sorted = [...state.records].sort((a, b) =>
     String(a.houseNo).localeCompare(String(b.houseNo), undefined, { numeric: true })
   );
 
-  const rows = sorted.map((r, i) => {
+  const rowsHtml = sorted.map((r, i) => {
     const chk = r.checklist || {};
-    const checklistLines = CHECKLIST_ITEMS.map(item =>
-      `${chk[item.key] ? '☑' : '☐'} ${item.label}`
-    );
-    checklistLines.push('----------------');
-    checklistLines.push(r.notes ? `Catatan: ${r.notes}` : 'Catatan khusus...');
+    const checklistHtml = CHECKLIST_ITEMS.map(item =>
+      `${chk[item.key] ? '☑' : '☐'} ${esc(item.label)}`
+    ).join('<br style="mso-data-placement:same-cell;">') +
+      '<br style="mso-data-placement:same-cell;">────────────────<br style="mso-data-placement:same-cell;">' +
+      (r.notes ? `Catatan: ${esc(r.notes)}` : 'Catatan khusus...');
 
-    const namaPintu = `${r.occupant || '-'} (${r.houseNo})${r.block ? ' · ' + r.block : ''}`;
-    return [
-      i + 1,
-      namaPintu,
-      r.status,
-      checklistLines.join('\n'),
-      (r.photos || []).join('\n') || '-'
-    ];
-  });
+    const statusBg = r.status === 'Ada' ? '#ecfdf5' : r.status === 'Rusak' ? '#fef2f2' : '#f1f5f9';
+    const statusColor = r.status === 'Ada' ? '#047857' : r.status === 'Rusak' ? '#dc2626' : '#475569';
 
-  const csv = [head, ...rows]
-    .map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';'))
-    .join('\r\n');
+    const photoLinks = (r.photoItems && r.photoItems.length)
+      ? r.photoItems.map((p, idx) =>
+          `<a href="${escAttr(p.url)}">Foto ${idx + 1}: ${esc(p.url)}</a>`
+        ).join('<br style="mso-data-placement:same-cell;">')
+      : '-';
 
-  const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    return `
+      <tr>
+        <td style="text-align:center;vertical-align:top;border:1px solid #cbd5e1;padding:8px;">${i + 1}</td>
+        <td style="vertical-align:top;border:1px solid #cbd5e1;padding:8px;">
+          <b>${esc(r.occupant || '-')}</b><br style="mso-data-placement:same-cell;">
+          (${esc(r.houseNo)})${r.block ? ' · ' + esc(r.block) : ''}
+        </td>
+        <td style="text-align:center;vertical-align:top;border:1px solid #cbd5e1;padding:8px;background:${statusBg};color:${statusColor};font-weight:bold;">
+          ${esc(r.status)}
+        </td>
+        <td style="vertical-align:top;border:1px solid #cbd5e1;padding:8px;">${checklistHtml}</td>
+        <td style="vertical-align:top;border:1px solid #cbd5e1;padding:8px;">${photoLinks}</td>
+      </tr>
+    `;
+  }).join('');
+
+  const excelHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:x="urn:schemas-microsoft-com:office:excel"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="UTF-8">
+      <style>
+        table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+        th { background-color: #173b70; color: #ffffff; font-weight: bold; border: 1px solid #173b70; padding: 10px 8px; text-align: left; }
+        td { mso-number-format: "\\@"; }
+      </style>
+    </head>
+    <body>
+      <table>
+        <colgroup>
+          <col style="width:45px">
+          <col style="width:180px">
+          <col style="width:120px">
+          <col style="width:260px">
+          <col style="width:320px">
+        </colgroup>
+        <thead>
+          <tr>
+            <th style="text-align:center;">NO</th>
+            <th>NAMA / NO. PINTU</th>
+            <th style="text-align:center;">STATUS PENGHUNI</th>
+            <th>CHECKLIST KEAMANAN &amp; KETERANGAN</th>
+            <th>DOKUMENTASI FOTO (MULTI-FOTO)</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.csv`;
+  a.download = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.xls`;
   a.click();
   URL.revokeObjectURL(a.href);
-  showToast('File Excel (.csv) berhasil diunduh.');
+  showToast('File Excel (.xls) berhasil diunduh.');
 }
 
 // PROFILE & SETTINGS
