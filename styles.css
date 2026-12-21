@@ -407,6 +407,16 @@ button {
 .btn-full { width: 100%; }
 .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
+.cta-input {
+  min-height: 126px;
+  padding: 32px 24px;
+  font-size: 22px;
+  font-weight: 800;
+  border-radius: 22px;
+  letter-spacing: 0.01em;
+  box-shadow: 0 14px 30px rgba(37, 99, 235, 0.28);
+}
+
 /* STATS */
 .stats-grid {
   display: grid;
