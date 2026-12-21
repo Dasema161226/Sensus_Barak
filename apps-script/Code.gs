@@ -283,8 +283,13 @@ function saveCensus(payload) {
     let targetRow = 0;
     if (lastRow >= 2) {
       const houseNos = setup.sheet.getRange(2, 2, lastRow - 1, 1).getDisplayValues().flat();
-      const idx = houseNos.findIndex(function (v) { return v.trim() === houseNo; });
+      const idx = houseNos.findIndex(function (v) { return v.trim().toUpperCase() === houseNo; });
       if (idx >= 0) targetRow = idx + 2;
+    }
+
+    const originalNo = String(payload.originalHouseNo || '').trim().toUpperCase();
+    if (targetRow && (!payload.isEdit || originalNo !== houseNo)) {
+      throw new Error('Nomor rumah ' + houseNo + ' sudah pernah diinput (tidak boleh ganda).');
     }
 
     if (targetRow) {

@@ -783,6 +783,19 @@ button {
   box-shadow: none !important;
 }
 
+.input-icon.is-error {
+  border-color: var(--red);
+  box-shadow: 0 0 0 3px #fee2e2;
+}
+
+.field-error {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--red);
+}
+
 .status-selector {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

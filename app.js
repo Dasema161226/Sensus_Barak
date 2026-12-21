@@ -48,6 +48,7 @@ let state = {
   activePage: 'dashboard',
   unitFilter: '',
   currentStep: 1,
+  editingHouseNo: null,
   newPhotos: [],       // { name, dataUrl }
   existingPhotos: [],  // [{ id, url, thumbUrl }]
   spreadsheetUrl: `https://docs.google.com/spreadsheets/d/${window.APP_CONFIG.SPREADSHEET_ID}/edit`,
@@ -107,8 +108,32 @@ function initUppercaseInputs() {
       if (typeof start === 'number' && typeof end === 'number') {
         input.setSelectionRange(start, end);
       }
+      if (id === 'houseNo') validateHouseNoDuplicate();
     });
   });
+}
+
+function isDuplicateHouseNo(no) {
+  const normalized = String(no || '').trim().toUpperCase();
+  if (!normalized) return false;
+  if (state.editingHouseNo && state.editingHouseNo.toUpperCase() === normalized) {
+    return false;
+  }
+  return state.records.some(r => String(r.houseNo || '').trim().toUpperCase() === normalized);
+}
+
+function validateHouseNoDuplicate() {
+  const input = document.getElementById('houseNo');
+  const wrap = document.getElementById('houseNoWrap');
+  const errEl = document.getElementById('houseNoError');
+  if (!input || !wrap || !errEl) return false;
+
+  const val = input.value.trim().toUpperCase();
+  const dup = isDuplicateHouseNo(val);
+  wrap.classList.toggle('is-error', dup);
+  errEl.classList.toggle('hidden', !dup);
+  errEl.textContent = dup ? `Nomor rumah ${val} sudah pernah diinput (tidak boleh ganda).` : '';
+  return dup;
 }
 
 function sortByHouseNo(list) {
@@ -400,7 +425,8 @@ function editUnit(houseNo) {
   if (!r) return;
 
   resetForm();
-  document.getElementById('houseNo').value = String(r.houseNo || '').toUpperCase();
+  state.editingHouseNo = String(r.houseNo || '').trim().toUpperCase();
+  document.getElementById('houseNo').value = state.editingHouseNo;
   document.getElementById('occupant').value = String(r.occupant || '').toUpperCase();
   document.getElementById('notes').value = r.notes || '';
 
@@ -422,9 +448,14 @@ function editUnit(houseNo) {
 }
 
 function resetForm() {
+  state.editingHouseNo = null;
   document.getElementById('houseNo').value = '';
   document.getElementById('occupant').value = '';
   document.getElementById('notes').value = '';
+  const wrap = document.getElementById('houseNoWrap');
+  const errEl = document.getElementById('houseNoError');
+  if (wrap) wrap.classList.remove('is-error');
+  if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
   document.querySelector('input[name="status"][value="Ada"]').checked = true;
   ['chkSocket', 'chkLamp', 'chkGas', 'chkElectronic', 'chkLocked'].forEach(id => {
     document.getElementById(id).checked = false;
@@ -439,8 +470,13 @@ function resetForm() {
 }
 
 function goStep(step) {
-  if (step > 1 && !document.getElementById('houseNo').value.trim()) {
+  const no = document.getElementById('houseNo').value.trim().toUpperCase();
+  if (step > 1 && !no) {
     showToast('Nomor Rumah / Pintu wajib diisi terlebih dahulu.');
+    document.getElementById('houseNo').focus();
+    step = 1;
+  } else if (step > 1 && validateHouseNoDuplicate()) {
+    showToast(`Nomor rumah ${no} sudah pernah diinput (tidak boleh ganda).`);
     document.getElementById('houseNo').focus();
     step = 1;
   }
@@ -550,6 +586,8 @@ function collectFormPayload() {
 
   return {
     houseNo: document.getElementById('houseNo').value.trim().toUpperCase(),
+    originalHouseNo: state.editingHouseNo || '',
+    isEdit: !!state.editingHouseNo,
     occupant: document.getElementById('occupant').value.trim().toUpperCase(),
     status: document.querySelector('input[name="status"]:checked').value,
     notes: document.getElementById('notes').value.trim(),
@@ -607,6 +645,12 @@ async function submitCensus() {
   const payload = collectFormPayload();
   if (!payload.houseNo) {
     showToast('Nomor rumah/pintu wajib diisi.');
+    goStep(1);
+    return;
+  }
+  if (isDuplicateHouseNo(payload.houseNo)) {
+    validateHouseNoDuplicate();
+    showToast(`Nomor rumah ${payload.houseNo} sudah pernah diinput (tidak boleh ganda).`);
     goStep(1);
     return;
   }
