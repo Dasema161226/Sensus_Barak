@@ -840,15 +840,25 @@ async function exportPdf() {
     area.style.border = '0';
     area.style.boxShadow = 'none';
 
-    const pageMaxH = 980;
+    // Pastikan semua gambar selesai dimuat sebelum mengukur tinggi baris agar hasil konsisten
+    const imgs = Array.from(area.querySelectorAll('img'));
+    await Promise.all(imgs.map(img => {
+      if (img.complete) return Promise.resolve();
+      return new Promise(res => {
+        img.addEventListener('load', res, { once: true });
+        img.addEventListener('error', res, { once: true });
+        setTimeout(res, 2500);
+      });
+    }));
+
+    const pageMaxH = 1000;
     const headerEl = area.querySelector('.report-header');
     const statsEl = area.querySelector('.report-stats');
     const titleEl = area.querySelector('.report-table-title');
     const sigEl = area.querySelector('.report-signature');
 
-    const topH = (headerEl?.offsetHeight || 0) + (statsEl?.offsetHeight || 0) + (titleEl?.offsetHeight || 0) + 42;
-    const theadH = origThead ? (origThead.offsetHeight || 40) : 0;
-    const sigH = (sigEl?.offsetHeight || 0) + 32;
+    const topH = (headerEl?.offsetHeight || 0) + (statsEl?.offsetHeight || 0) + (titleEl?.offsetHeight || 0) + 38;
+    const theadH = origThead ? (origThead.offsetHeight || 38) : 0;
     const allRows = origTbody ? Array.from(origTbody.querySelectorAll('tr')) : [];
 
     const pages = [];
@@ -860,7 +870,7 @@ async function exportPdf() {
       if (currentRows.length > 0 && usedH + rowH > pageMaxH) {
         pages.push(currentRows);
         currentRows = [tr];
-        usedH = theadH + rowH + 16;
+        usedH = theadH + rowH + 12;
       } else {
         currentRows.push(tr);
         usedH += rowH;
@@ -907,11 +917,9 @@ async function exportPdf() {
     if (sigEl) {
       const lastPage = pageElements[pageElements.length - 1];
       const sigClone = sigEl.cloneNode(true);
-      sigClone.style.marginTop = '14px';
+      sigClone.style.marginTop = '12px';
       const sigSpace = sigClone.querySelector('.sig-space');
-      if (sigSpace) sigSpace.style.height = '38px';
-
-      // Ukur tinggi nyata halaman terakhir setelah masuk DOM sementara
+      if (sigSpace) sigSpace.style.height = '34px';
       lastPage.appendChild(sigClone);
     }
 
@@ -920,13 +928,22 @@ async function exportPdf() {
     window.scrollTo(0, 0);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    // Jika halaman terakhir terlalu tinggi (> 1120px) karena tanda tangan, baru pisah ke halaman baru
+    // Cek tinggi nyata halaman terakhir (maksimal A4 = 1014px pada lebar 700px)
     if (sigEl && pageElements.length > 0) {
       const lastPage = pageElements[pageElements.length - 1];
-      if (lastPage.offsetHeight > 1120) {
-        const sigClone = lastPage.querySelector('.report-signature');
-        if (sigClone) {
+      const sigClone = lastPage.querySelector('.report-signature');
+      if (sigClone && lastPage.offsetHeight > 1014) {
+        // Rapatkan lagi tanda tangan agar tetap muat tanpa mengecilkan tabel
+        sigClone.style.marginTop = '6px';
+        const sigSpace = sigClone.querySelector('.sig-space');
+        if (sigSpace) sigSpace.style.height = '24px';
+        lastPage.style.padding = '6px 10px';
+
+        // Jika masih tetap lewat batas A4, pindahkan ke halaman baru
+        if (lastPage.offsetHeight > 1014) {
           lastPage.removeChild(sigClone);
+          sigClone.style.marginTop = '16px';
+          if (sigSpace) sigSpace.style.height = '42px';
           const sigPage = document.createElement('div');
           sigPage.style.width = '700px';
           sigPage.style.padding = '10px';
@@ -940,7 +957,7 @@ async function exportPdf() {
 
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
-    const maxW = 194;
+    const imgW = 194;
     const maxH = 281;
 
     for (let i = 0; i < pageElements.length; i++) {
@@ -952,14 +969,10 @@ async function exportPdf() {
         scrollY: 0
       });
       const imgData = canvas.toDataURL('image/jpeg', 0.92);
-      let drawW = maxW;
-      let drawH = (canvas.height * drawW) / canvas.width;
-      if (drawH > maxH) {
-        const ratio = maxH / drawH;
-        drawH = maxH;
-        drawW = drawW * ratio;
-      }
-      const offsetX = 8 + (maxW - drawW) / 2;
+      const rawH = (canvas.height * imgW) / canvas.width;
+      const drawW = rawH > maxH ? imgW * (maxH / rawH) : imgW;
+      const drawH = Math.min(rawH, maxH);
+      const offsetX = 8 + (imgW - drawW) / 2;
       if (i > 0) pdf.addPage();
       pdf.addImage(imgData, 'JPEG', offsetX, 8, drawW, drawH);
     }
