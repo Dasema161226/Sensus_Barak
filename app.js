@@ -763,15 +763,34 @@ async function preloadPhotosForPdf() {
   });
   if (!ids.length) return;
 
-  await Promise.all(ids.map(async id => {
-    try {
-      const res = await fetch(`${url}?action=getPhoto&id=${encodeURIComponent(id)}`);
-      const data = await res.json();
-      if (data.success && data.dataUrl) {
-        photoDataCache[id] = data.dataUrl;
-      }
-    } catch (_) {}
-  }));
+  // Cek 1 foto dulu; jika backend belum mendukung getPhoto, langsung lewati agar tidak lambat
+  try {
+    const testRes = await fetch(`${url}?action=getPhoto&id=${encodeURIComponent(ids[0])}`);
+    const testData = await testRes.json();
+    if (!testData.success && String(testData.message || '').includes('tidak dikenal')) {
+      return;
+    }
+    if (testData.success && testData.dataUrl) {
+      photoDataCache[ids[0]] = testData.dataUrl;
+    }
+  } catch (_) {
+    return;
+  }
+
+  // Muat sisa foto secara bertahap (maks 4 paralel) agar cepat dan tidak kena limit Apps Script
+  const rest = ids.slice(1);
+  for (let i = 0; i < rest.length; i += 4) {
+    const batch = rest.slice(i, i + 4);
+    await Promise.all(batch.map(async id => {
+      try {
+        const res = await fetch(`${url}?action=getPhoto&id=${encodeURIComponent(id)}`);
+        const data = await res.json();
+        if (data.success && data.dataUrl) {
+          photoDataCache[id] = data.dataUrl;
+        }
+      } catch (_) {}
+    }));
+  }
 
   renderExport();
 }
@@ -902,6 +921,7 @@ async function exportPdf() {
     area.style.display = 'none';
     area.parentNode.insertBefore(tempHost, area.nextSibling);
     window.scrollTo(0, 0);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
     const { jsPDF } = window.jspdf;
     const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' });
@@ -909,13 +929,13 @@ async function exportPdf() {
 
     for (let i = 0; i < pageElements.length; i++) {
       const canvas = await html2canvas(pageElements[i], {
-        scale: 2,
+        scale: 1.5,
         useCORS: true,
         backgroundColor: '#ffffff',
         scrollX: 0,
         scrollY: 0
       });
-      const imgData = canvas.toDataURL('image/jpeg', 0.94);
+      const imgData = canvas.toDataURL('image/jpeg', 0.92);
       const imgH = (canvas.height * imgW) / canvas.width;
       if (i > 0) pdf.addPage();
       pdf.addImage(imgData, 'JPEG', 8, 8, imgW, Math.min(imgH, 281));
