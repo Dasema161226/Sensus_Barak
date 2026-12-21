@@ -10,7 +10,7 @@ window.APP_CONFIG = {
   ORGANIZATION: 'Dinas Pengelolaan Aset & SDM',
   SPREADSHEET_ID: '1bjqXiZLDWsLl-QIBfkFWykoGztrWUncYvccb8h8eD0w',
   SCRIPT_ID: '1O-izobDlZhqGvO6mvKm3DbqQEhOWOZbJsqZI5x1bThGzJtOvL07Ow-q4',
-  WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbwMi3_6JOwfPhU9tnNb9g2_cNKeiDDnu4pVu-XLlkt5QjUGDQqpJA7S1ZyUof-TZ0awiA/exec',
+  WEB_APP_URL: 'https://script.google.com/macros/s/AKfycbxQyZXry1uDEzjqXGA0CQBFj0DqsVV0CzPzhBf-TEHquT0bUXPHmpwPrtA-bYdoVSce/exec',
   DEFAULT_OFFICER_NAME: 'Budi Santoso',
   DEFAULT_OFFICER_ROLE: 'Petugas Sensus Barak'
 };
