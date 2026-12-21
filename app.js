@@ -857,9 +857,7 @@ async function exportPdf() {
         tempHost.style.width = '700px';
         tempHost.style.padding = '10px';
         tempHost.style.background = '#ffffff';
-        tempHost.style.position = 'fixed';
-        tempHost.style.left = '-99999px';
-        tempHost.style.top = '0';
+        tempHost.style.margin = '0 auto';
 
         pages.forEach((rows, pIdx) => {
           if (pIdx > 0) {
@@ -893,7 +891,8 @@ async function exportPdf() {
           tempHost.appendChild(sigEl.cloneNode(true));
         }
 
-        document.body.appendChild(tempHost);
+        area.style.display = 'none';
+        area.parentNode.insertBefore(tempHost, area.nextSibling);
         pdfSource = tempHost;
       }
     }
@@ -902,7 +901,7 @@ async function exportPdf() {
       margin: [8, 8, 8, 8],
       filename: `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`,
       image: { type: 'jpeg', quality: 0.95 },
-      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff' },
+      html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
       pagebreak: { mode: ['css', 'legacy'] }
     };
@@ -911,6 +910,7 @@ async function exportPdf() {
       await html2pdf().set(opt).from(pdfSource).save();
     } finally {
       if (tempHost && tempHost.parentNode) tempHost.parentNode.removeChild(tempHost);
+      area.style.display = '';
       noPrints.forEach(el => { el.style.display = ''; });
       if (tableWrap) tableWrap.style.overflow = prevWrapOverflow;
       if (dataTable) dataTable.style.minWidth = prevTableMinWidth;
