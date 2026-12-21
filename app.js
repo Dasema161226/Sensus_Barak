@@ -55,14 +55,46 @@ let state = {
 };
 
 // INIT
+let deferredInstallPrompt = null;
+
 document.addEventListener('DOMContentLoaded', () => {
   initSplash();
   initNavigation();
   initFilters();
   initUppercaseInputs();
+  initPwa();
   loadProfileUI();
   updateGreeting();
 });
+
+function initPwa() {
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  const installBtn = document.getElementById('installAppBtn');
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    if (installBtn) installBtn.classList.remove('hidden');
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+      installBtn.classList.add('hidden');
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    if (installBtn) installBtn.classList.add('hidden');
+    showToast('Aplikasi Sensus Barak berhasil diinstal.');
+  });
+}
 
 function initUppercaseInputs() {
   ['houseNo', 'occupant'].forEach(id => {
