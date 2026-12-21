@@ -58,6 +58,19 @@ function doGet(e) {
       return jsonResponse_(Object.assign({ success: true }, data));
     }
 
+    if (action === 'getPhoto') {
+      const id = String((e && e.parameter && e.parameter.id) || '').trim();
+      if (!id) return jsonResponse_({ success: false, message: 'ID foto kosong.' });
+      const file = DriveApp.getFileById(id);
+      const blob = file.getBlob();
+      const base64 = Utilities.base64Encode(blob.getBytes());
+      return jsonResponse_({
+        success: true,
+        id: id,
+        dataUrl: 'data:' + blob.getContentType() + ';base64,' + base64
+      });
+    }
+
     return jsonResponse_({ success: false, message: 'Action GET tidak dikenal: ' + action });
   } catch (err) {
     return jsonResponse_({ success: false, message: err.message || String(err) });
@@ -332,7 +345,7 @@ function rowToObject_(row, rowNumber) {
     return {
       id: id,
       url: u,
-      thumbUrl: id ? 'https://drive.google.com/thumbnail?id=' + id + '&sz=w800' : u
+      thumbUrl: id ? 'https://lh3.googleusercontent.com/d/' + id + '=w800' : u
     };
   });
 

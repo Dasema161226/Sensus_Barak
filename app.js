@@ -333,9 +333,46 @@ function renderUnits() {
     : '<div class="card empty-state">Tidak ada unit barak yang cocok dengan filter.</div>';
 }
 
+const photoDataCache = {};
+
+function getPhotoSrc(p) {
+  if (!p) return '';
+  if (p.id && photoDataCache[p.id]) return photoDataCache[p.id];
+  if (p.id) return `https://lh3.googleusercontent.com/d/${p.id}=w800`;
+  return p.thumbUrl || p.url || '';
+}
+
+async function handleImgError(img, fileId) {
+  if (!img || !fileId) return;
+  const step = Number(img.dataset.errStep || 0);
+  if (step === 0) {
+    img.dataset.errStep = '1';
+    img.src = `https://drive.google.com/thumbnail?id=${fileId}&sz=w800`;
+    return;
+  }
+  if (step === 1) {
+    img.dataset.errStep = '2';
+    if (photoDataCache[fileId]) {
+      img.src = photoDataCache[fileId];
+      return;
+    }
+    const url = getWebAppUrl();
+    if (!url) return;
+    try {
+      const res = await fetch(`${url}?action=getPhoto&id=${encodeURIComponent(fileId)}`);
+      const data = await res.json();
+      if (data.success && data.dataUrl) {
+        photoDataCache[fileId] = data.dataUrl;
+        img.src = data.dataUrl;
+      }
+    } catch (_) {}
+  }
+}
+
 function unitCardHtml(r) {
-  const thumb = (r.photoItems && r.photoItems[0])
-    ? `<img src="${escAttr(r.photoItems[0].thumbUrl)}" alt="Foto No. ${escAttr(r.houseNo)}" loading="lazy">`
+  const first = r.photoItems && r.photoItems[0];
+  const thumb = first
+    ? `<img src="${escAttr(getPhotoSrc(first))}" alt="Foto No. ${escAttr(r.houseNo)}" referrerpolicy="no-referrer" onerror="handleImgError(this,'${escAttr(first.id || '')}')" loading="lazy">`
     : '🏠';
   const sub = [r.block || 'Barak', r.occupant || 'Belum ada penghuni', `Checklist ${r.checklistCount}/5`].join(' • ');
   return `
@@ -477,7 +514,7 @@ function renderPhotoPreviews() {
 
   const existingHtml = state.existingPhotos.map((p, i) => `
     <div class="photo-thumb">
-      <img src="${escAttr(p.thumbUrl)}" alt="Foto tersimpan">
+      <img src="${escAttr(getPhotoSrc(p))}" alt="Foto tersimpan" referrerpolicy="no-referrer" onerror="handleImgError(this,'${escAttr(p.id || '')}')">
       <button class="photo-remove" onclick="removeExistingPhoto(${i})" title="Hapus foto">×</button>
     </div>
   `).join('');
@@ -526,11 +563,11 @@ function renderSummary() {
   const p = collectFormPayload();
   const checkCount = Object.values(p.checklist).filter(Boolean).length;
   const totalPhotos = state.existingPhotos.length + state.newPhotos.length;
-  const firstThumb = state.existingPhotos[0]?.thumbUrl || state.newPhotos[0]?.dataUrl || '';
+  const firstThumb = (state.existingPhotos[0] ? getPhotoSrc(state.existingPhotos[0]) : '') || state.newPhotos[0]?.dataUrl || '';
 
-  const thumbPreview = firstThumb ? `<img src="${escAttr(firstThumb)}" alt="Preview">` : '🏠';
+  const thumbPreview = firstThumb ? `<img src="${escAttr(firstThumb)}" alt="Preview" referrerpolicy="no-referrer">` : '🏠';
   const allThumbs = [
-    ...state.existingPhotos.map(x => `<img src="${escAttr(x.thumbUrl)}" alt="Foto">`),
+    ...state.existingPhotos.map(x => `<img src="${escAttr(getPhotoSrc(x))}" alt="Foto" referrerpolicy="no-referrer" onerror="handleImgError(this,'${escAttr(x.id || '')}')">`),
     ...state.newPhotos.map(x => `<img src="${x.dataUrl}" alt="Foto">`)
   ].join('');
 
@@ -679,7 +716,7 @@ function renderExport() {
             <td>
               ${(r.photoItems && r.photoItems.length)
                 ? `<div class="table-photos">${r.photoItems.map(p =>
-                    `<a href="${escAttr(p.url)}" target="_blank" rel="noopener"><img src="${escAttr(p.thumbUrl)}" alt="Foto" loading="lazy"></a>`
+                    `<a href="${escAttr(p.url)}" target="_blank" rel="noopener"><img src="${escAttr(getPhotoSrc(p))}" alt="Foto" referrerpolicy="no-referrer" onerror="handleImgError(this,'${escAttr(p.id || '')}')" loading="lazy"></a>`
                   ).join('')}</div>`
                 : '<small>-</small>'}
             </td>
