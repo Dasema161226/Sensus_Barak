@@ -912,6 +912,12 @@ async function preloadPhotosForPdf() {
   renderExport();
 }
 
+function getExportFileName(ext) {
+  const div = String(state.division || '2');
+  const blockCode = div === '2' ? 'G5' : 'G10';
+  return `Siaga Karhutla di Perumahan Divisi ${div} ${blockCode} Karyawan KKPA-3.${ext}`;
+}
+
 async function exportPdf() {
   if (!state.records.length) {
     showToast('Belum ada data untuk diekspor.');
@@ -1095,7 +1101,7 @@ async function exportPdf() {
     }
 
     const pdfBlob = pdf.output('blob');
-    const filename = `Laporan_Sensus_Barak_Divisi_${state.division}_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const filename = getExportFileName('pdf');
     await saveExportFile(pdfBlob, filename, 'application/pdf');
   } catch (err) {
     showToast('Gagal membuat PDF otomatis, membuka mode cetak...');
@@ -1211,7 +1217,7 @@ function exportExcel() {
   `;
 
   const blob = new Blob(['\ufeff' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-  const filename = `Laporan_Sensus_Barak_Divisi_${state.division}_${new Date().toISOString().slice(0, 10)}.xls`;
+  const filename = getExportFileName('xls');
   saveExportFile(blob, filename, 'application/vnd.ms-excel');
 }
 
