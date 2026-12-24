@@ -220,7 +220,6 @@ function initNavigation() {
     btn.addEventListener('click', () => go(btn.dataset.page));
   });
   document.getElementById('backBtn').addEventListener('click', () => go('dashboard'));
-  document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
 }
 
 function initFilters() {
