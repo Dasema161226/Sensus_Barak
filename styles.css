@@ -114,6 +114,88 @@ button {
   font-weight: 600;
 }
 
+/* DIVISION SELECTOR */
+.division-title {
+  margin: 4px 0 6px;
+  font-size: 21px;
+  font-weight: 800;
+  color: var(--navy);
+}
+
+.division-sub {
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.division-list {
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+
+.division-option {
+  width: 100%;
+  border: 1.5px solid var(--line);
+  background: #ffffff;
+  border-radius: 16px;
+  padding: 13px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+
+.division-option:hover {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  transform: translateY(-1px);
+}
+
+.div-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #173b70);
+  color: #ffffff;
+  font-size: 17px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.div-meta {
+  flex: 1;
+}
+
+.div-meta strong {
+  display: block;
+  font-size: 15px;
+  color: var(--ink);
+}
+
+.div-meta small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.division-pill {
+  border: 1px solid #bfdbfe;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.division-pill:hover {
+  background: #dbeafe;
+}
+
 /* APP SHELL */
 .app-shell {
   display: flex;

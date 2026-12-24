@@ -70,6 +70,48 @@
     </div>
   </section>
 
+  <!-- PILIH DIVISI SCREEN -->
+  <section id="divisionScreen" class="splash-screen hidden">
+    <div class="splash-card division-card-wrap">
+      <div class="logo-badge logo-badge-img">
+        <img src="logo.png" alt="Logo PT Sajang Heulang (KP3)">
+      </div>
+      <h2 class="division-title">Pilih Divisi Sensus</h2>
+      <p class="division-sub">Data yang ditampilkan dan disimpan akan mengikuti Divisi yang Anda pilih.</p>
+
+      <div class="division-list">
+        <button class="division-option" onclick="selectDivision('1')">
+          <div class="div-badge">1</div>
+          <div class="div-meta">
+            <strong>Divisi 1</strong>
+            <small>Sheet: Data Divisi 1</small>
+          </div>
+          <span class="chevron">→</span>
+        </button>
+
+        <button class="division-option" onclick="selectDivision('2')">
+          <div class="div-badge">2</div>
+          <div class="div-meta">
+            <strong>Divisi 2</strong>
+            <small>Sheet: Data Divisi 2</small>
+          </div>
+          <span class="chevron">→</span>
+        </button>
+
+        <button class="division-option" onclick="selectDivision('3')">
+          <div class="div-badge">3</div>
+          <div class="div-meta">
+            <strong>Divisi 3</strong>
+            <small>Sheet: Data Divisi 3</small>
+          </div>
+          <span class="chevron">→</span>
+        </button>
+      </div>
+
+      <button class="btn btn-ghost btn-full" style="margin-top:14px" onclick="backToSplash()">← Kembali</button>
+    </div>
+  </section>
+
   <!-- MAIN APPLICATION SHELL -->
   <div id="appShell" class="app-shell hidden">
     <aside class="sidebar">
@@ -131,6 +173,7 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button id="divisionBadge" class="division-pill" onclick="openDivisionPicker()" title="Ganti Divisi">Divisi 2</button>
           <button class="icon-btn" id="refreshBtn" title="Muat Ulang Data" aria-label="Muat Ulang Data">
             <svg class="svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
           </button>
@@ -402,7 +445,7 @@
           <div class="report-header">
             <img src="logo.png" alt="Logo Perusahaan" class="report-logo">
             <div class="report-brand">
-              <h2>PT Sajang Heulang (KP3)</h2>
+              <h2>PT Sajang Heulang (KP3) — <span id="reportDivisionLabel">Divisi 2</span></h2>
               <p>Sistem Manajemen Pengawasan &amp; Keselamatan Lingkungan</p>
             </div>
           </div>

@@ -17,7 +17,12 @@
 
 const APP_CONFIG = {
   SPREADSHEET_ID: '1bjqXiZLDWsLl-QIBfkFWykoGztrWUncYvccb8h8eD0w',
-  SHEET_NAME: 'Data Sensus',
+  LEGACY_SHEET_NAME: 'Data Sensus',
+  DIVISION_SHEETS: {
+    '1': 'Data Divisi 1',
+    '2': 'Data Divisi 2',
+    '3': 'Data Divisi 3'
+  },
   PHOTO_FOLDER_NAME: 'Dokumentasi Sensus Barak',
   HEADERS: [
     'Timestamp',
@@ -54,7 +59,8 @@ function doGet(e) {
     }
 
     if (action === 'getData') {
-      const data = getAppData();
+      const division = (e && e.parameter && e.parameter.division) ? e.parameter.division : '2';
+      const data = getAppData(division);
       return jsonResponse_(Object.assign({ success: true }, data));
     }
 
@@ -87,13 +93,15 @@ function doPost(e) {
     const body = JSON.parse(raw);
     const action = body.action || 'saveCensus';
 
+    const division = body.division || '2';
+
     if (action === 'saveCensus') {
-      const result = saveCensus(body.payload);
+      const result = saveCensus(body.payload, division);
       return jsonResponse_(result);
     }
 
     if (action === 'deleteCensus') {
-      const result = deleteCensus(body.houseNo);
+      const result = deleteCensus(body.houseNo, division);
       return jsonResponse_(result);
     }
 
@@ -132,15 +140,12 @@ function setupApp() {
   };
 }
 
-function ensureSetup_() {
-  const props = PropertiesService.getScriptProperties();
-  const ss = SpreadsheetApp.openById(APP_CONFIG.SPREADSHEET_ID);
+function resolveSheetName_(division) {
+  const key = String(division || '2').replace(/[^123]/g, '') || '2';
+  return APP_CONFIG.DIVISION_SHEETS[key] || APP_CONFIG.DIVISION_SHEETS['2'];
+}
 
-  let sheet = ss.getSheetByName(APP_CONFIG.SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(APP_CONFIG.SHEET_NAME);
-  }
-
+function initSheetHeaders_(sheet) {
   if (sheet.getLastRow() === 0) {
     sheet.getRange(1, 1, 1, APP_CONFIG.HEADERS.length).setValues([APP_CONFIG.HEADERS]);
     sheet.setFrozenRows(1);
@@ -150,12 +155,34 @@ function ensureSetup_() {
       .setFontWeight('bold');
     sheet.autoResizeColumns(1, APP_CONFIG.HEADERS.length);
   } else if (sheet.getLastColumn() < APP_CONFIG.HEADERS.length) {
-    // Tambahkan header kolom Blok jika sheet lama hanya memiliki 11 kolom
     sheet.getRange(1, 12).setValue('Blok')
       .setBackground('#173b70')
       .setFontColor('#ffffff')
       .setFontWeight('bold');
   }
+}
+
+function ensureSetup_(division) {
+  const props = PropertiesService.getScriptProperties();
+  const ss = SpreadsheetApp.openById(APP_CONFIG.SPREADSHEET_ID);
+
+  // Migrasi otomatis sheet lama "Data Sensus" -> "Data Divisi 2"
+  const legacySheet = ss.getSheetByName(APP_CONFIG.LEGACY_SHEET_NAME);
+  const div2Sheet = ss.getSheetByName(APP_CONFIG.DIVISION_SHEETS['2']);
+  if (legacySheet && !div2Sheet) {
+    legacySheet.setName(APP_CONFIG.DIVISION_SHEETS['2']);
+  }
+
+  // Pastikan ketiga sheet Divisi 1, 2, 3 tersedia
+  Object.keys(APP_CONFIG.DIVISION_SHEETS).forEach(function (k) {
+    const name = APP_CONFIG.DIVISION_SHEETS[k];
+    let s = ss.getSheetByName(name);
+    if (!s) s = ss.insertSheet(name);
+    initSheetHeaders_(s);
+  });
+
+  const targetSheetName = resolveSheetName_(division);
+  const sheet = ss.getSheetByName(targetSheetName);
 
   let folderId = props.getProperty('SENSUS_PHOTO_FOLDER_ID');
   let folder = null;
@@ -177,11 +204,11 @@ function ensureSetup_() {
     props.setProperty('SENSUS_PHOTO_FOLDER_ID', folder.getId());
   }
 
-  return { spreadsheet: ss, sheet: sheet, folder: folder };
+  return { spreadsheet: ss, sheet: sheet, folder: folder, sheetName: targetSheetName };
 }
 
-function getAppData() {
-  const setup = ensureSetup_();
+function getAppData(division) {
+  const setup = ensureSetup_(division);
   const values = setup.sheet.getDataRange().getValues();
   const records = [];
 
@@ -200,6 +227,8 @@ function getAppData() {
   });
 
   return {
+    division: String(division || '2'),
+    sheetName: setup.sheetName,
     records: records,
     counts: counts,
     spreadsheetUrl: setup.spreadsheet.getUrl(),
@@ -207,7 +236,7 @@ function getAppData() {
   };
 }
 
-function saveCensus(payload) {
+function saveCensus(payload, division) {
   if (!payload || !String(payload.houseNo || '').trim()) {
     throw new Error('Nomor rumah/pintu wajib diisi.');
   }
@@ -215,7 +244,7 @@ function saveCensus(payload) {
     throw new Error('Status penghuni tidak valid.');
   }
 
-  const setup = ensureSetup_();
+  const setup = ensureSetup_(division);
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
 
@@ -315,11 +344,11 @@ function saveCensus(payload) {
   }
 }
 
-function deleteCensus(houseNo) {
+function deleteCensus(houseNo, division) {
   const target = String(houseNo || '').trim();
   if (!target) throw new Error('Nomor rumah/pintu tidak valid.');
 
-  const setup = ensureSetup_();
+  const setup = ensureSetup_(division);
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
 

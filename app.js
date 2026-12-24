@@ -1,7 +1,8 @@
 const STORAGE_KEYS = {
   WEB_APP_URL: 'sensus_web_app_url',
   OFFICER_NAME: 'sensus_officer_name',
-  OFFICER_ROLE: 'sensus_officer_role'
+  OFFICER_ROLE: 'sensus_officer_role',
+  DIVISION: 'sensus_division'
 };
 
 const DEMO_RECORDS = [
@@ -45,6 +46,7 @@ const DEMO_RECORDS = [
 
 let state = {
   records: [],
+  division: localStorage.getItem(STORAGE_KEYS.DIVISION) || '2',
   activePage: 'dashboard',
   unitFilter: '',
   currentStep: 1,
@@ -149,11 +151,40 @@ function sortByHouseNo(list) {
 function initSplash() {
   document.getElementById('enterAppBtn').addEventListener('click', () => {
     document.getElementById('splashScreen').classList.add('hidden');
-    document.getElementById('appShell').classList.remove('hidden');
-    requestAnimationFrame(() => updateNavMorph(state.activePage));
-    loadData();
+    document.getElementById('divisionScreen').classList.remove('hidden');
   });
   window.addEventListener('resize', () => updateNavMorph(state.activePage));
+  updateDivisionBadges();
+}
+
+function backToSplash() {
+  document.getElementById('divisionScreen').classList.add('hidden');
+  document.getElementById('splashScreen').classList.remove('hidden');
+}
+
+function openDivisionPicker() {
+  document.getElementById('appShell').classList.add('hidden');
+  document.getElementById('divisionScreen').classList.remove('hidden');
+}
+
+function updateDivisionBadges() {
+  const label = `Divisi ${state.division}`;
+  const badge = document.getElementById('divisionBadge');
+  const repLabel = document.getElementById('reportDivisionLabel');
+  if (badge) badge.textContent = label;
+  if (repLabel) repLabel.textContent = label;
+}
+
+function selectDivision(div) {
+  state.division = String(div || '2');
+  localStorage.setItem(STORAGE_KEYS.DIVISION, state.division);
+  updateDivisionBadges();
+  resetForm();
+  document.getElementById('divisionScreen').classList.add('hidden');
+  document.getElementById('appShell').classList.remove('hidden');
+  go('dashboard');
+  requestAnimationFrame(() => updateNavMorph(state.activePage));
+  loadData();
 }
 
 function updateNavMorph(page) {
@@ -279,9 +310,9 @@ async function loadData(showNotify = false) {
     return;
   }
 
-  setSyncStatus('', 'Menyinkronkan...', 'Memuat Google Sheets');
+  setSyncStatus('', 'Menyinkronkan...', `Data Divisi ${state.division}`);
   try {
-    const res = await fetch(`${url}?action=getData&t=${Date.now()}`);
+    const res = await fetch(`${url}?action=getData&division=${encodeURIComponent(state.division)}&t=${Date.now()}`);
     const data = await res.json();
     if (!data.success) throw new Error(data.message || 'Gagal memuat data');
 
@@ -289,10 +320,10 @@ async function loadData(showNotify = false) {
     if (data.spreadsheetUrl) state.spreadsheetUrl = data.spreadsheetUrl;
     if (data.photoFolderUrl) state.photoFolderUrl = data.photoFolderUrl;
 
-    setSyncStatus('ok', 'Terhubung', `${state.records.length} unit tersinkron`);
+    setSyncStatus('ok', `Divisi ${state.division} Terhubung`, `${state.records.length} unit tersinkron`);
     renderAll();
     updateDbLinks();
-    if (showNotify) showToast('Data berhasil diperbarui dari Google Sheets.');
+    if (showNotify) showToast(`Data Divisi ${state.division} berhasil diperbarui.`);
   } catch (err) {
     setSyncStatus('err', 'Gagal Terhubung', 'Periksa Web App URL');
     showToast('Gagal memuat data: ' + err.message);
@@ -729,7 +760,7 @@ async function submitCensus() {
     const res = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'saveCensus', payload })
+      body: JSON.stringify({ action: 'saveCensus', division: state.division, payload })
     });
     const result = await res.json();
     if (!result.success) throw new Error(result.message || 'Gagal menyimpan data');
@@ -1065,7 +1096,7 @@ async function exportPdf() {
     }
 
     const pdfBlob = pdf.output('blob');
-    const filename = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.pdf`;
+    const filename = `Laporan_Sensus_Barak_Divisi_${state.division}_${new Date().toISOString().slice(0, 10)}.pdf`;
     await saveExportFile(pdfBlob, filename, 'application/pdf');
   } catch (err) {
     showToast('Gagal membuat PDF otomatis, membuka mode cetak...');
@@ -1152,7 +1183,7 @@ function exportExcel() {
             <img src="https://dasema161226.github.io/Sensus_Barak/logo.png" width="56" height="56" alt="Logo">
           </td>
           <td colspan="4" style="border:0;vertical-align:middle;padding:4px 8px;">
-            <div style="font-size:15pt;font-weight:bold;color:#0f172a;">PT Sajang Heulang (KP3)</div>
+            <div style="font-size:15pt;font-weight:bold;color:#0f172a;">PT Sajang Heulang (KP3) — Divisi ${esc(state.division)}</div>
             <div style="font-size:10pt;color:#64748b;">Sistem Manajemen Pengawasan &amp; Keselamatan Lingkungan</div>
           </td>
         </tr>
@@ -1181,7 +1212,7 @@ function exportExcel() {
   `;
 
   const blob = new Blob(['\ufeff' + excelHtml], { type: 'application/vnd.ms-excel;charset=utf-8;' });
-  const filename = `Laporan_Sensus_Barak_${new Date().toISOString().slice(0, 10)}.xls`;
+  const filename = `Laporan_Sensus_Barak_Divisi_${state.division}_${new Date().toISOString().slice(0, 10)}.xls`;
   saveExportFile(blob, filename, 'application/vnd.ms-excel');
 }
 
