@@ -310,7 +310,7 @@ async function loadData(showNotify = false) {
     return;
   }
 
-  setSyncStatus('', 'Menyinkronkan...', `Data Divisi ${state.division}`);
+  setSyncStatus('', 'Menyinkronkan...', 'Memuat data...');
   try {
     const res = await fetch(`${url}?action=getData&division=${encodeURIComponent(state.division)}&t=${Date.now()}`);
     const data = await res.json();
