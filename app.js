@@ -807,6 +807,14 @@ function renderExport() {
 
   document.getElementById('exportTotalBadge').textContent = `${total} Unit`;
   document.getElementById('reportOfficerName').textContent = getOfficerProfile().name;
+  const exportDateEl = document.getElementById('reportExportDate');
+  if (exportDateEl) {
+    exportDateEl.textContent = new Date().toLocaleDateString('id-ID', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric'
+    });
+  }
 
   const statsEl = document.getElementById('reportStats');
   if (statsEl) {

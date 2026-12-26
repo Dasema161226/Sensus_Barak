@@ -1222,11 +1222,22 @@ button {
 .legend-dot.warn { background: #f59e0b; }
 
 .report-table-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
   font-size: 13px;
   font-weight: 800;
   color: var(--ink);
   margin-bottom: 10px;
   letter-spacing: 0.01em;
+}
+
+.report-export-date {
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
 }
 
 .report-signature {
